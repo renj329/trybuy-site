@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="27" height="16" viewBox="0 0 27 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<mask id="path-1-inside-1_0_81" fill="white">
+<path d="M0 0H27V16H0V0Z"/>
+</mask>
+<path d="M0 16H1V0H0H-1V16H0Z" fill="white" fill-opacity="0.6" mask="url(#path-1-inside-1_0_81)"/>
+<path id="Vector" d="M15.6667 6L19 9.33333L22.3334 6" stroke-width="1.13333" stroke-linecap="round" stroke="white"/>
+</g>
+</svg>
