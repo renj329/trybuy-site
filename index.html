@@ -1657,7 +1657,7 @@ const cards=names.map((name,i)=>{
 });
 function render(){cards.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
 dots.forEach((b,i)=>{b.setAttribute('aria-pressed',String(active===i));b.tabIndex=active===i?0:-1});}
-function schedule(){clearTimeout(timer);if(!ready||!alive||paused||pressed||busy||!visible||document.hidden)return;timer=setTimeout(()=>request((active+1)%4),Math.max(0,(hero.outfitDeadline||performance.now()+2000)-performance.now()-350,hold-Date.now()));}
+function schedule(){clearTimeout(timer);if(!ready||!alive||paused||pressed||busy||!visible||document.hidden)return;const now=performance.now();const nextAt=hold||((hero.outfitDeadline||now+2000)-350);timer=setTimeout(()=>{hold=0;request((active+1)%4)},Math.max(0,nextAt-now));}
 function instant(i){plates.forEach((p,j)=>{p.style.opacity=j===i?'1':'0';p.style.zIndex=j===i?'2':'0'});active=target=i;hero.querySelector('.tryon-plates').setAttribute('aria-label','Female model wearing '+names[i]);caption.innerHTML='';const t=document.createElement('span');t.textContent=names[i];caption.append(t);render();}
 async function swap(i,manualTime=null){
  busy=true;target=i;clearTimeout(timer);
@@ -1670,7 +1670,7 @@ async function swap(i,manualTime=null){
  await (flight?.finished.catch(()=>{})||wait(0));flyer.remove();chosen.querySelector('.garment-art').style.opacity='';instant(i);
  await wait(reduced.matches?0:250);busy=false;const next=queued;queued=null;if(next!==null&&next.i!==active){swap(next.i,next.time)}else schedule();
 }
-function request(i,user=false){const time=user?(hero.heroVideo?.currentTime??0):null;if(user)hold=Date.now()+2000;clearTimeout(timer);if(busy){queued=i===target?null:{i,time};return}if(i===active){schedule();return}swap(i,time);}
+function request(i,user=false){const time=user?(hero.heroVideo?.currentTime??0):null;if(user)hold=performance.now()+2000;clearTimeout(timer);if(busy){queued=i===target?null:{i,time};return}if(i===active){schedule();return}swap(i,time);}
 function step(dir){request(((queued?.i??(busy?target:active))+dir+4)%4,true)}
 dots.forEach((b,i)=>b.onclick=()=>request(i,true));toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Play':'Pause';toggle.setAttribute('aria-label',paused?'Play automatic outfit changes':'Pause automatic outfit changes');schedule()};
 hero.tabIndex=0;hero.addEventListener('keydown',e=>{if(e.target.closest('a,summary,input'))return;if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}});
