@@ -1735,7 +1735,11 @@ for(const menu of document.querySelectorAll('.nav-1922 details')){
      const heading=section.querySelector('h2');
      heading.tabIndex=-1;
      heading.focus({preventScroll:true});
-     window.scrollTo({top:scrollY+heading.getBoundingClientRect().top-32,behavior:'instant'});
+     const top=heading.parentElement.getBoundingClientRect().top;
+     const panel=section.querySelector('[role="tabpanel"]:not([hidden])');
+     const bottom=(panel||section).getBoundingClientRect().bottom;
+     const inset=Math.max(0,(innerHeight-(bottom-top))/2);
+     window.scrollTo({top:scrollY+top-inset,behavior:'instant'});
    });
  }
  const currentLanguage=menu.querySelector('a[aria-current="true"]');
