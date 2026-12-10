@@ -1650,7 +1650,7 @@ roots.forEach(root=>{
 document.addEventListener('visibilitychange',()=>states.forEach((s,e)=>update(e,s)));
 reduce.addEventListener('change',()=>{if(reduce.matches)states.forEach((s,e)=>{e.classList.remove('wn-pending');s.animations?.forEach(a=>a.finish())})});
 // Match the reference's scroll-linked FAQ fade and 32px rise.
-const faq=[...document.querySelectorAll('.tb-copy,.figma-module-heading,.scene-panel:not([hidden]) .scene-art'),...shadow.querySelectorAll('.compare-looks .section-copy,.compare-layout,.look-gallery .section-copy,.outfit-media,.api-store header,.api-store .api-list details,.api-store .api-photo,.faq-section h2,.faq-section details')].map(el=>({el,offset:0,opacity:1}));let raf=0,last=0,started=false;
+const faq=[...document.querySelectorAll('.tb-copy,.figma-module-heading,.scene-panel:not([hidden]) .scene-art'),...shadow.querySelectorAll('.compare-looks .section-copy,.compare-layout,.look-gallery .section-copy,.outfit-media,.api-store header,.api-store-body,.faq-section h2,.faq-section details')].map(el=>({el,offset:0,opacity:1}));let raf=0,last=0,started=false;
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>v*v*(3-2*v);
 function frame(now){raf=0;if(document.hidden)return;const h=innerHeight,k=!started||reduce.matches?1:1-Math.exp(-Math.min(now-last,64)/160);last=now;
  const targets=faq.map(s=>{if(reduce.matches||s.el.contains(shadow.activeElement))return{opacity:1,offset:0};const b=s.el.getBoundingClientRect(),top=b.top-s.offset,bottom=b.bottom-s.offset,enter=smooth(clamp((h*.94-top)/(h*(.94-.48)))),exit=smooth(clamp((bottom-h*(-.12))/(h*(.12+.12))));return{opacity:enter*exit,offset:32*(exit-enter)}});let moving=false;
