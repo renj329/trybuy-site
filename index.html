@@ -174,7 +174,13 @@
 </style><style>
 @media(max-width:1100px){.site-header{flex-wrap:wrap;height:auto;row-gap:6px;padding-block:10px}.site-header .header-nav{display:contents}.site-header .nav-1922{display:flex;flex-wrap:wrap;order:3;width:100%;gap:4px}.site-header .nav-1922 summary{white-space:nowrap;padding:6px 9px}.site-header .nav-1922 details:nth-child(3){display:block}.nav-1922 details:nth-last-child(-n+2) .menu-surface{left:auto;right:0}}
 @media(max-width:767px){.site-header .nav-1922 summary{font-size:14px}.site-header .nav-1922 details:nth-child(4){display:block}}
-</style><style>.feature-block .figma-module-heading h2{scroll-margin-top:32px}</style></head><body>
+</style><style>.feature-block .figma-module-heading h2{scroll-margin-top:32px}</style><style>
+.site-header{transition:background-color .28s ease,padding-inline .28s ease}
+.site-header.past-hero{position:fixed;inset:0 0 auto;background-color:white;padding-inline:var(--body-gutter);animation:header-white .28s ease-out}
+@keyframes header-white{from{background-color:transparent}to{background-color:white}}
+@media(max-width:767px){body:has(.site-header.past-hero){padding-top:var(--header-space)}}
+@media(prefers-reduced-motion:reduce){.site-header,.site-header.past-hero{transition:none;animation:none}}
+</style></head><body>
 <header class="site-header"><a class="wordmark" href="#"><strong>Try&amp;Buy</strong></a><nav aria-label="Main navigation" class="header-nav"><div class="nav-1922"><details name="top-navigation"><summary>Model</summary><div class="menu-surface"><a href="https://xmax.ai/">Xmax X2.1</a></div></details><details name="top-navigation"><summary>Products</summary><div class="menu-surface"><a href="#extension">Chrome Plugin</a><a href="#app">Try&amp;Buy APP</a></div></details><details name="top-navigation"><summary>Platform</summary><div class="menu-surface"><a href="https://platform.xmax.ai/">API Platform</a><a href="https://arena.xmax.ai/">StreamArena</a></div></details><details name="top-navigation"><summary>English</summary><div class="menu-surface"><a href="" lang="en" aria-current="true">English</a></div></details></div><details class="try-menu"><summary class="pill">Download Try &amp; Buy<svg aria-hidden="true" class="icon chevron" viewbox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"></path></svg></summary><div class="menu-surface"><button class="pill" data-static-download="chrome" type="button"><svg aria-hidden="true" class="icon" viewbox="0 0 24 24"><circle cx="12" cy="12" fill="#fff" r="11"></circle><path d="M12 1a11 11 0 0 1 9.5 5.5H12a5.5 5.5 0 0 0-4.8 2.8L4 3.9A11 11 0 0 1 12 1" fill="#ea4335"></path><path d="M21.5 6.5A11 11 0 0 1 12 23l4.8-8.3a5.5 5.5 0 0 0 0-5.4L15.2 6.5" fill="#fbbc05"></path><path d="M12 23A11 11 0 0 1 4 3.9l4.7 8.2a5.5 5.5 0 0 0 4.8 5.4L12 23" fill="#34a853"></path><circle cx="12" cy="12" fill="#4285f4" r="5" stroke="#fff"></circle></svg><span>Add to Chrome</span></button><button class="pill" data-static-download="apple" type="button"><svg aria-hidden="true" class="icon apple-icon" viewBox="4 2 15 20"><path fill="currentColor" d="M16.6 12.8c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.8.9-3.6 2.1-1.6 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.1 2.6 2 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.9-1.1-2.9-3.3ZM14.7 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.8-1.2Z"/></svg><span>App Store</span></button><button class="pill" data-static-download="android" type="button"><svg aria-hidden="true" class="icon" viewbox="0 0 24 24"><path d="M3 2v20l11-10Z" fill="#32b4ef"></path><path d="M3 2 16 9l-3 3Z" fill="#33d18b"></path><path d="m16 9 5 3-5 3-3-3Z" fill="#ffca35"></path><path d="m3 22 13-7-3-3Z" fill="#ff5569"></path></svg><span>Google Play</span></button></div></details></nav></header>
 <main><section aria-labelledby="hero-title" class="tb-hero"><div class="tb-stage"><video id="hero-first-video" autoplay muted playsinline loop preload="auto" poster="assets/hero-four/0.png" src="assets/hero-four/0.mp4" style="display:block;border-radius:0;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none"></video><div aria-label="Female model trying on four women’s tops" class="tryon-plates" role="img"><div class="tryon-plate" data-index="0"></div><div class="tryon-plate" data-index="1"></div><div class="tryon-plate" data-index="2"></div><div class="tryon-plate" data-index="3"></div></div></div><div class="tb-copy"><h1 id="hero-title">Try On Clothes<br/>in Real Time</h1><p>See how different outfits look on you in motion before deciding what to wear or buy.</p><div class="tb-actions"><a href="https://chromewebstore.google.com/detail/pjckglkokddlbkinmpkgcfmpolblkcnh"><svg aria-hidden="true" class="icon" viewbox="0 0 24 24"><circle cx="12" cy="12" fill="#fff" r="11"></circle><path d="M12 1a11 11 0 0 1 9.5 5.5H12a5.5 5.5 0 0 0-4.8 2.8L4 3.9A11 11 0 0 1 12 1" fill="#ea4335"></path><path d="M21.5 6.5A11 11 0 0 1 12 23l4.8-8.3a5.5 5.5 0 0 0 0-5.4L15.2 6.5" fill="#fbbc05"></path><path d="M12 23A11 11 0 0 1 4 3.9l4.7 8.2a5.5 5.5 0 0 0 4.8 5.4L12 23" fill="#34a853"></path><circle cx="12" cy="12" fill="#4285f4" r="5" stroke="#fff"></circle></svg>Add to Chrome</a><a href="#app"><svg aria-hidden="true" class="icon apple-icon" viewBox="4 2 15 20"><path fill="currentColor" d="M16.6 12.8c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.6.8-3.3.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.8.9-3.6 2.1-1.6 2.6-.4 6.5 1.1 8.6.7 1 1.5 2.1 2.6 2 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.9-1.1-2.9-3.3ZM14.7 6.3c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.8-1.2Z"/></svg>App Store</a><a href="#app"><img alt="" class="icon" src="assets/figma-current/5a3bd.svg"/>Google Play</a></div></div><div aria-label="Women’s outfit selector" class="tryon-rail"><div aria-live="off" class="tryon-caption"><span>Black Pinstripe Dress</span></div><div class="tryon-controls"><button aria-label="Black Pinstripe Dress" aria-pressed="true" class="tryon-dot" type="button"></button><button aria-label="Pink Lace-Up Set" aria-pressed="false" class="tryon-dot" type="button"></button><button aria-label="Blue Bubble Dress" aria-pressed="false" class="tryon-dot" type="button"></button><button aria-label="Ivory Biker Set" aria-pressed="false" class="tryon-dot" type="button"></button><button aria-label="Pause automatic outfit changes" class="tryon-toggle" type="button">Pause</button></div></div><div aria-hidden="true" class="tryon-reveal"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
 <div class="content-width product-sections">
@@ -1525,7 +1531,7 @@ body:has(dialog[open]) { overflow: hidden; }
 </div>
 </div>
 </div>
-</section><section aria-labelledby="looks-title" class="product-section look-gallery"><div class="layout-wrap"><div class="section-copy"><h2 id="looks-title">What to Look For Before You Buy</h2><p>A front-on photo only tells you so much. Use your camera to see the shape, layers, and length of a look.</p></div><div class="outfit-grid"><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Single garment try-on" src="assets/look-videos/single-piece.mp4"></video></div><h3>Check the Proportions</h3><p>Step back to see the jacket and trousers together.</p></article><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Accessories try-on" src="assets/look-videos/accessories-v4.mp4"></video></div><h3>See How Layers Work Together</h3><p>Look at where the coat ends and what shows underneath.</p></article><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Complete outfit try-on" src="assets/look-videos/outfit.mp4"></video></div><h3>Look at the Whole Outfit</h3><p>Keep the hem in view to see how a long dress falls as you move.</p></article></div></div></section><section aria-labelledby="faq-title" class="product-section faq-section" id="faq">
+</section><section aria-labelledby="looks-title" class="product-section look-gallery"><div class="layout-wrap"><div class="section-copy"><h2 id="looks-title">What to Look For Before You Buy</h2><p>A front-on photo only tells you so much. Use your camera to see the shape, layers, and length of a look.</p></div><div class="outfit-grid"><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Single garment try-on" src="assets/look-videos/single-piece.mp4"></video></div><h3>Check How Top and Bottom Pair</h3><p>See whether a relaxed overshirt and drawstring trousers balance on your frame.</p></article><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Accessories try-on" src="assets/look-videos/accessories-v4.mp4"></video></div><h3>See the Details Up Close</h3><p>Check how a collar, buttons and earrings frame your face.</p></article><article class="outfit-card"><div class="outfit-media"><video autoplay loop muted playsinline preload="auto" aria-label="Complete outfit try-on" src="assets/look-videos/outfit.mp4"></video></div><h3>Look at the Whole Outfit</h3><p>Step back to see an oversized cardigan, a pleated skirt and shoes together, head to toe.</p></article></div></div></section><section aria-labelledby="faq-title" class="product-section faq-section" id="faq">
 <div class="layout-wrap faq-grid">
 <h2 id="faq-title">Frequently Asked Questions</h2>
 <div><details name="trybuy-faq"><summary>Can I Use Try &amp; Buy on Other Shopping Sites?</summary><p>Open the fitting room as you browse in Chrome. Hover over a garment image and click Try-On if the button appears. On pages where the button is unavailable, try dragging a clear garment image into the fitting room.</p></details><details name="trybuy-faq"><summary>Why Can’t I See the Try-On Button?</summary><p>Check that the extension is enabled, refresh the page and hover over the main product photo. If Try-On still doesn’t appear, drag the product photo into the fitting room. <a class="guide-link" href="try-buy-guide.html#try-on">See the two ways to try on clothes</a></p></details><details name="trybuy-faq"><summary>Can I Use a Clothing Photo I’ve Saved?</summary><p>Yes. With the fitting room open and your camera working, drag a garment photo from your computer into the highlighted area. Choose an image that shows the whole garment clearly.</p></details><details name="trybuy-faq"><summary>What Do I Need for the Chrome Extension?</summary><p>Use Chrome on a computer with a camera and a stable connection. Install the extension and allow camera access for live try-on.</p></details><details name="trybuy-faq"><summary>How Should I Frame the Camera?</summary><p>For tops, keep your shoulders, arms and torso in view. For dresses, sets and bottoms, step back so your full body is in frame.</p></details><details name="trybuy-faq"><summary>What If My Camera Is Blank?</summary><p>Allow camera access in Chrome’s site settings. Close other apps that might be using the camera, then reopen the fitting room. <a class="guide-link" href="try-buy-guide.html#troubleshooting">Troubleshoot your camera</a></p></details><details name="trybuy-faq"><summary>Do I Need an Account or an API Key?</summary><p>Sign in with your Xmax account by email. You can also use an active Xmax API key with credits.</p></details><details name="trybuy-faq"><summary>Can It Tell Me Which Size to Buy?</summary><p>Use the preview to compare looks and styling. Use the retailer’s size guide and product details to check measurements, fabric and fit.</p></details><details name="trybuy-faq"><summary>How Do I End a Try-On Session?</summary><p>Use the Stop button next to Credits in the fitting room. You can start again by trying another garment.</p></details><details name="trybuy-faq"><summary>Can I Use the App Yet?</summary><p>The Chrome extension is available for desktop shopping. A standalone app is planned.</p></details></div>
@@ -1668,7 +1674,10 @@ const cards=names.map((name,i)=>{
 });
 function render(){cards.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
 dots.forEach((b,i)=>{b.setAttribute('aria-pressed',String(active===i));b.tabIndex=active===i?0:-1});}
-function schedule(){clearTimeout(timer);if(!ready||!alive||paused||pressed||busy||!visible||document.hidden)return;const now=performance.now();const nextAt=hold||((hero.outfitDeadline||now+2000)-350);timer=setTimeout(()=>{hold=0;request((active+1)%4)},Math.max(0,nextAt-now));}
+function schedule(){
+ if(ready && alive && !paused && !pressed && !busy && visible && !document.hidden && hero.heroVideo?.ended)request((active+1)%cards.length);
+}
+hero.addEventListener('ended',event=>{if(event.target===hero.heroVideo)schedule()},true);
 function instant(i){plates.forEach((p,j)=>{p.style.opacity=j===i?'1':'0';p.style.zIndex=j===i?'2':'0'});active=target=i;hero.querySelector('.tryon-plates').setAttribute('aria-label','Female model wearing '+names[i]);caption.innerHTML='';const t=document.createElement('span');t.textContent=names[i];caption.append(t);render();}
 let selectionVersion=0;
 async function swap(i,manualTime=null){
@@ -1680,18 +1689,18 @@ async function swap(i,manualTime=null){
  const r=chosen.querySelector('.garment-art').getBoundingClientRect(),h=hero.getBoundingClientRect(),model=hero.querySelector('.tryon-plates').getBoundingClientRect();
  const flyer=art(i);flyer.classList.add('tryon-flyer');Object.assign(flyer.style,{left:r.left-h.left+'px',top:r.top-h.top+'px',width:r.width+'px',height:r.height+'px'});hero.append(flyer);chosen.querySelector('.garment-art').style.opacity='0';
  const stage=hero.querySelector('.tb-stage').getBoundingClientRect();const dx=stage.left+stage.width*.61-(r.left+r.width*.5),dy=stage.top+stage.height*.66-(r.top+r.height*.5);
- const flight=motion(flyer,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.75}px,${dy*.7}px) scale(1.05)`,opacity:1,offset:.72},{transform:`translate(${dx}px,${dy}px) scale(.96)`,opacity:0}],{duration:manualTime!==null?350:Math.max(0,Math.min(350,(hero.outfitDeadline||performance.now()+350)-performance.now())),easing:'cubic-bezier(.4,0,.2,1)'});
+ const flight=motion(flyer,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx*.75}px,${dy*.7}px) scale(1.05)`,opacity:1,offset:.72},{transform:`translate(${dx}px,${dy}px) scale(.96)`,opacity:0}],{duration:350,easing:'cubic-bezier(.4,0,.2,1)'});
  await (flight?.finished.catch(()=>{})||wait(0));flyer.remove();chosen.querySelector('.garment-art').style.opacity='';if(version!==selectionVersion)return;if(manualTime===null)instant(i);
  await wait(reduced.matches?0:250);if(version!==selectionVersion)return;busy=false;const next=queued;queued=null;if(next!==null&&next.i!==active){swap(next.i,next.time)}else schedule();
 }
 function request(i,user=false){const time=user?(hero.heroVideo?.currentTime??0):null;clearTimeout(timer);
  if(user){
-   hold=performance.now()+2000;
+
    selectionVersion++;
    queued=null;
    busy=false;
    if(i===active){schedule();return}
-   hero.pendingSegment=time;
+
    instant(i);
    swap(i,time);
    return;
@@ -1715,9 +1724,12 @@ plates.style.visibility='hidden';let seen=true,selected=-1,segment=0;
 const videos=Array.from({length:4},(_,i)=>{if(i===0)return stage.querySelector('#hero-first-video');const v=document.createElement('video');v.src=`assets/hero-four/${i}.mp4`;v.poster=`assets/hero-four/${i}.png`;v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.setAttribute('aria-hidden','true');v.style.cssText='display:block;border-radius:0;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;visibility:hidden;pointer-events:none;transition:none';stage.prepend(v);return v;});
 const ready=v=>new Promise(resolve=>{if(v.readyState>=2)return resolve();v.addEventListener('loadeddata',resolve,{once:true});v.addEventListener('error',resolve,{once:true});});
 hero.initialVideoReady=ready(videos[0]);
-hero.prepareOutfit=async (i,manualTime=null)=>{const v=videos[i];await ready(v);if(i===selected)return;v.pause();const time=manualTime!==null?manualTime:(segment+2)%5;hero.pendingSegment=time;if(Math.abs(v.currentTime-time)>.015){await new Promise(resolve=>{v.addEventListener('seeked',resolve,{once:true});v.currentTime=time;});}};
-function sync(){const next=Math.max(0,dots.findIndex(d=>d.getAttribute('aria-pressed')==='true'));if(next!==selected){if(selected>=0)segment=hero.pendingSegment??((segment+2)%5);selected=next;hero.outfitDeadline=performance.now()+2000;hero.timelineSegment=segment%5;hero.timelineStep=segment;}
-const paused=hero.querySelector('.tryon-toggle').textContent==='Play';videos.forEach((v,i)=>{v.style.visibility=i===selected?'visible':'hidden';if(i===selected&&seen&&!document.hidden&&!paused&&!reduce.matches)v.play().catch(()=>{});else v.pause();});hero.heroVideo=videos[selected];}
+videos.forEach(video=>{video.loop=false});
+hero.prepareOutfit=i=>ready(videos[i]);
+function sync(){
+ const next=Math.max(0,dots.findIndex(d=>d.getAttribute('aria-pressed')==='true'));
+ if(next!==selected){selected=next;videos[next].currentTime=0}
+const paused=hero.querySelector('.tryon-toggle').textContent==='Play';videos.forEach((v,i)=>{v.style.visibility=i===selected?'visible':'hidden';if(i===selected&&seen&&!document.hidden&&!paused&&!reduce.matches&&!v.ended)v.play().catch(()=>{});else v.pause();});hero.heroVideo=videos[selected];}
 new MutationObserver(sync).observe(hero.querySelector('.tryon-controls'),{subtree:true,attributes:true,attributeFilter:['aria-pressed'],childList:true,characterData:true});
 new IntersectionObserver(([e])=>{seen=e.isIntersecting;sync()},{threshold:.1}).observe(hero);document.addEventListener('visibilitychange',sync);reduce.addEventListener('change',sync);hero.heroVideos=videos;
 sync();
@@ -1738,7 +1750,8 @@ for(const menu of document.querySelectorAll('.nav-1922 details')){
      const top=heading.parentElement.getBoundingClientRect().top;
      const panel=section.querySelector('[role="tabpanel"]:not([hidden])');
      const bottom=(panel||section).getBoundingClientRect().bottom;
-     const inset=Math.max(0,(innerHeight-(bottom-top))/2);
+     const bar=document.querySelector('.site-header').offsetHeight;
+     const inset=bar+Math.max(0,(innerHeight-bar-(bottom-top))/2);
      window.scrollTo({top:scrollY+top-inset,behavior:'instant'});
    });
  }
@@ -1758,4 +1771,17 @@ for(const menu of document.querySelectorAll('.nav-1922 details')){
  menu.addEventListener('keydown',event=>{if(event.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}});
  document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))menu.open=false});
 }
+</script><script>
+(()=>{
+ const header=document.querySelector('.site-header'),hero=document.querySelector('.tb-hero'),content=document.querySelector('#extension .figma-module-heading');
+ function measure(){
+   document.body.style.setProperty('--header-space',header.offsetHeight+'px');
+   header.style.setProperty('--body-gutter',Math.max(0,content.getBoundingClientRect().left)+'px');
+ }
+ function update(){header.classList.toggle('past-hero',hero.getBoundingClientRect().bottom<=0)}
+ measure();update();
+ new ResizeObserver(measure).observe(content);
+ window.addEventListener('resize',measure);
+ window.addEventListener('scroll',update,{passive:true});
+})();
 </script></body></html>
