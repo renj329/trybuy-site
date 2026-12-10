@@ -176,8 +176,8 @@
 @media(max-width:767px){.site-header .nav-1922 summary{font-size:14px}.site-header .nav-1922 details:nth-child(4){display:block}}
 </style><style>.feature-block .figma-module-heading h2{scroll-margin-top:32px}</style><style>
 .site-header{transition:background-color .28s ease,padding-inline .28s ease}
-.site-header.past-hero{position:fixed;inset:0 0 auto;background-color:white;padding-inline:var(--body-gutter);animation:header-white .28s ease-out}
-@keyframes header-white{from{background-color:transparent}to{background-color:white}}
+.site-header.past-hero{position:fixed;inset:0 0 auto;background-color:white;padding-inline:var(--body-gutter);animation:header-enter .28s cubic-bezier(.2,.7,.25,1)}
+@keyframes header-enter{from{transform:translateY(-12px);opacity:0;background-color:transparent}to{transform:translateY(0);opacity:1;background-color:white}}
 @media(max-width:767px){body:has(.site-header.past-hero){padding-top:var(--header-space)}}
 @media(prefers-reduced-motion:reduce){.site-header,.site-header.past-hero{transition:none;animation:none}}
 </style></head><body>
