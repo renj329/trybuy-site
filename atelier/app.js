@@ -88,16 +88,78 @@ case 'measure':sheet('<h2>Model preferences</h2><div class=row><label class=fiel
 case 'models':if(!$('#height').value||!$('#weight').value||!$('#height').checkValidity()||!$('#weight').checkValidity())return toast('Check your measurements');localStorage.tbHeight=$('#height').value;localStorage.tbWeight=$('#weight').value;sheet('<h2>Choose a look</h2><div class=choice>'+[0,7].map(j=>'<button class=glass data-a="wear:'+j+'">'+img(products[j][4])+'</button>').join('')+'</div>');break
 }}
 
-let lastTouch=0;main.addEventListener('click',e=>{if(!e.target.closest('.stage'))return;const time=performance.now();if(time-lastTouch<340){document.querySelectorAll('.zoom button')[(zoom+1)%3].click();lastTouch=0}else lastTouch=time});let drag, sequence=products.map((_,i)=>i)
+let lastTouch=0;main.addEventListener('click',e=>{if(!e.target.closest('.stage'))return;const time=performance.now();if(lastTouch&&time-lastTouch<340){document.querySelectorAll('.zoom button')[(zoom+1)%3].click();lastTouch=0}else lastTouch=time});let drag, sequence=products.map((_,i)=>i)
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 function pulse(el){if(el&&!reduce.matches)el.animate([{scale:.8},{scale:1.13,offset:.55},{scale:1}],{duration:285})}
 function move(el,from,to,ms=300){
   el.style.translate=to
   if(!reduce.matches)el.animate([{translate:from},{translate:to}],{duration:ms,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
+function adjacent(direction){
+  const ids=sequence.includes(current)&&sequence.length>1?sequence:products.map((_,j)=>j)
+  return ids[(ids.indexOf(current)+direction+ids.length)%ids.length]
+}
+function trackLook(g,dy){
+  const stage=g.n
+  if(!g.outgoing){
+    g.span=stage.clientHeight+58
+    g.outgoing=document.createElement('div')
+    g.outgoing.className='look-slide'
+    g.outgoing.append(stage.querySelector('.model'))
+    g.preview=g.outgoing.cloneNode(false)
+    g.preview.setAttribute('aria-hidden','true')
+    stage.append(g.outgoing,g.preview)
+  }
+  const direction=dy<0?1:-1
+  if(direction!==g.direction){
+    g.direction=direction
+    g.next=adjacent(direction)
+    g.preview.innerHTML='<div class="'+g.outgoing.firstChild.className+'">'+model(g.next)+'</div>'
+  }
+  g.offset=Math.max(-g.span,Math.min(g.span,dy))
+  g.outgoing.style.translate='0 '+g.offset+'px'
+  g.preview.style.translate='0 '+(g.offset+direction*g.span)+'px'
+}
+function settleLook(g,commit){
+  const {outgoing,preview,direction,span,offset}=g
+  let target=preview
+  if(commit){
+    openLook(g.next,null,true)
+    const stage=room.querySelector('.stage')
+    stage.querySelector('.scan')?.remove()
+    target=document.createElement('div')
+    target.className='look-slide'
+    target.append(stage.querySelector('.model'))
+    stage.append(outgoing,target)
+    const chip=room.querySelector('.chip')
+    if(!reduce.matches)chip.animate([{opacity:.5,transform:'translateY('+direction*10+'px)'},{opacity:1,transform:'none'}],{duration:240})
+  }
+  const keep=commit?target:outgoing,discard=commit?outgoing:target
+  const clean=()=>{
+    discard.remove()
+    if(keep.isConnected)keep.replaceWith(keep.firstChild)
+  }
+  if(reduce.matches)return clean()
+  const opts={duration:commit?330:205,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'}
+  const slide=(el,from,to)=>el.animate([{translate:'0 '+from+'px'},{translate:'0 '+to+'px'}],opts)
+  slide(discard,commit?offset:offset+direction*span,(commit?-1:1)*direction*span)
+  slide(keep,commit?offset+direction*span:offset,0).onfinish=clean
+  keep.classList.add('settling')
+}
+main.addEventListener('click',e=>{
+  if(e.target.closest('.stage,.handle')&&performance.now()<ignoreClickUntil)e.stopImmediatePropagation()
+},true)
+let ignoreClickUntil=0
 main.addEventListener('pointerdown',e=>{
   const n=e.target.closest('.stage,.handle,.photo')
   if(!n||!e.isPrimary)return
+  if(n.matches('.stage')){
+    const keep=n.querySelector('.settling')
+    if(keep){
+      keep.getAnimations().forEach(a=>a.cancel())
+      n.replaceChildren(keep.firstChild)
+    }
+  }
   drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
   n.setPointerCapture(e.pointerId)
 })
@@ -107,22 +169,35 @@ main.addEventListener('pointermove',e=>{
   if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>6)drag.axis=n.matches('.handle')||Math.abs(dx)<Math.abs(dy)?'y':'x'
   if(!drag.axis)return
   if(n.matches('.handle'))n.closest('article').style.translate='0 '+Math.max(0,dy)+'px'
-  else if(!cam)n.style.translate=drag.axis==='x'?dx*.5+'px 0':'0 '+dy*.28+'px'
+  else if(!cam&&drag.axis==='y'){
+    if(!reduce.matches)trackLook(drag,dy)
+  }else if(!cam)n.style.translate=dx*.5+'px 0'
 })
 function release(e){
   if(!drag||drag.id!==e.pointerId)return
   const {n,x,y,t,axis}=drag,dx=e.clientX-x,dy=e.clientY-y,dt=performance.now()-t
+  const g=drag
   drag=null
   if(!axis)return
+  lastTouch=0
+  ignoreClickUntil=performance.now()+100
+  if(!n.isConnected)return
   let cancel=e.type==='pointercancel'
   if(n.matches('.handle')){
     let a=n.closest('article')
     if(!cancel&&(dy>76||dy>24&&dt<230)){dismiss();return}
     move(a,a.style.translate,'0 0');return
   }
+  if(axis==='y'&&!cam){
+    const commit=!cancel&&(Math.abs(dy)>58||Math.abs(dy)>22&&dt<210)
+    if(g.outgoing){
+      trackLook(g,dy)
+      settleLook(g,commit)
+    }else if(commit)openLook(adjacent(-Math.sign(dy)),null,true)
+    return
+  }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
-    const ids=sequence.includes(current)&&sequence.length>1?sequence:products.map((_,j)=>j)
-    const next=ids[(ids.indexOf(current)-Math.sign(dx)+ids.length)%ids.length]
+    const next=adjacent(-Math.sign(dx))
     if(cam){cam=false;stop()}
     openLook(next,null,true)
     move($('.stage'),-Math.sign(dx)*82+'px 0','0 0',380)
