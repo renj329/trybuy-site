@@ -99,7 +99,9 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .saved>.row>img[src^="collection/"]{object-position:center 5%;object-fit:cover}
 .rail .chip img,.purchase .hero,.hero,.thumb{object-fit:contain}
 .sharing .portrait .model img,.saved-grid .model img{object-fit:contain}
-.stage .model>img[src^="collection/m"]{mix-blend-mode:multiply}
+/* Match the room inside each moving layer, even when WebKit isolates a swipe. */
+#room:not(.motion) .stage{mix-blend-mode:normal}
+#room:not(.motion) .stage .model{background:white;filter:brightness(.96078431)}
 .product:has(img[src^="collection/"]){background:#f5f5f5}
 .product>button:first-child:has(img[src^="collection/"]){mix-blend-mode:multiply}
 .product>button:first-child img[src^="collection/"]{mix-blend-mode:normal;object-fit:contain}
@@ -112,4 +114,4 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .rail .chip:active img{transform:scale(.94)}
 
 .model > .outfit{position:absolute;width:100%;height:100%;pointer-events:none}
-.stage .model > .outfit{top:var(--figure-top);height:var(--figure-height);width:auto;aspect-ratio:384/1024;left:50%;translate:-50% 0;mix-blend-mode:multiply;filter:brightness(1.012)}
+.stage .model > .outfit{top:var(--figure-top);height:var(--figure-height);width:auto;aspect-ratio:384/1024;left:50%;translate:-50% 0;filter:brightness(1.012)}
