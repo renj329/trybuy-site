@@ -115,6 +115,12 @@ function startPair(i){
   const players=[...modelEl.children]
   if(phaseAt)players.forEach(v=>{v.currentTime=(phase+(performance.now()-phaseAt)/1000)%6.7})
   pair={players}
+  // A still-loading destination follows the player already moving on screen.
+  players.forEach((v,index)=>v.addEventListener('loadedmetadata',()=>{
+    const other=players[1-index]
+    if(pair?.players===players&&other.readyState>=2&&Math.abs(other.currentTime-v.currentTime)>.05)
+      v.currentTime=other.currentTime
+  },{once:true}))
   const state=pair
   players[i-8].style.zIndex=1
   function play(){
@@ -311,7 +317,7 @@ main.addEventListener('pointermove',e=>{
   if(n.matches('.handle'))n.closest('article').style.translate='0 '+Math.max(0,dy)+'px'
   else if(pair&&drag.axis==='x'&&dx&&videoLook(categoryStep(-Math.sign(dx)))){
     n.style.translate='0 0'
-    if(pair.players.every(v=>v.readyState>=2&&!v.seeking))reveal(drag,dx)
+    reveal(drag,dx)
   }
   else if(!cam&&drag.axis==='y'){
     if(!reduce.matches)trackLook(drag,dy)
@@ -348,7 +354,7 @@ function release(e){
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
     const next=categoryStep(-Math.sign(dx))
     if(pair&&videoLook(next)){
-      if(pair.players.some(v=>v.readyState<2||v.seeking)&&!g.layer){toast('Loading video…');return}
+
       finishReveal(g,dx,true)
       move(n,n.style.translate||'0 0','0 0')
       return
