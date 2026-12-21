@@ -46,16 +46,13 @@ function target(c){
   return last[c]??bag.find(i=>group(i)===c)??({Tops:8,Bottoms:11,Suits:21})[c]
 }
 function categoryStep(dir){
-  return target(categories[(categories.indexOf(group(current))+dir+3)%3])
+  return target(categories[(categories.indexOf(group(current))+dir+categories.length)%categories.length])
 }
 function adjacent(dir,axis='y'){
-  // The selected garment stays pinned during horizontal swipes.
-  const horizontal=axis==='x'&&group(current)!=='Suits'
-  const other=group(current)==='Tops'?'Bottoms':'Tops'
-  const item=horizontal?outfit(current)[other]:current
-  const ids=choices(group(item))
-  if(horizontal)dir=-dir
-  return ids[(ids.indexOf(item)+dir+ids.length)%ids.length]
+  // A rightward gesture advances the rail. Vertical gestures browse the active tab.
+  if(axis==='x')return categoryStep(-dir)
+  const ids=choices(group(current))
+  return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
 }
 function updateRail(){
   const rail=room.querySelector('.rail')
@@ -437,7 +434,7 @@ main.addEventListener('pointermove',e=>{
   if(!drag.axis)return
   if(n.matches('.handle'))n.closest('article').style.translate='0 '+Math.max(0,dy)+'px'
   else if(playback)return
-  else if(!cam&&!reduce.matches&&(drag.axis==='y'||group(current)!=='Suits')){
+  else if(!cam&&!reduce.matches){
     trackLook(drag,drag.axis==='x'?dx:dy)
   }
 })
@@ -456,7 +453,6 @@ function release(e){
     if(!cancel&&(dy>76||dy>24&&dt<230)){dismiss();return}
     move(a,a.style.translate,'0 0');return
   }
-  if(!cam&&axis==='x'&&group(current)==='Suits')return
   if(playback&&axis==='y'){
     if(!cancel&&(Math.abs(dy)>44||Math.abs(dy)>20&&dt<210))switchMotion(1-(playback.pending??playback.index))
     return
@@ -471,7 +467,7 @@ function release(e){
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
-    const next=categoryStep(-Math.sign(dx))
+    const next=categoryStep(Math.sign(dx))
     if(cam){cam=false;stop()}
     openLook(next,null,true)
     move($('.stage'),-Math.sign(dx)*82+'px 0','0 0',380)
