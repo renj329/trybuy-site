@@ -33,7 +33,7 @@ function toast(t){clearTimeout(timer);out.innerText=t;timer=setTimeout(()=>out.i
 function list(){return (filter==='Suits'||filter==='Bottoms'?choices(filter):catalog).filter(i=>(page==='Profile'||filter==='Saved'?saved.includes(i):filter==='All'||products[i][3]===filter)&&[products[i][0],products[i][3],products[i][5]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))}
 function cards(ids){if(filter==='Shoes'&&!ids.length)return '<div class=empty><h2>No shoes yet</h2><br>'+primary('add','Add clothing')+'</div>';return (customURL&&page==='Closet'&&filter==='All'?'<div class=product><button data-a=custom><img src='+customURL+'><b>My item</b><small>Photo preview</small></button></div>':'')+ids.map(i=>{let [name,k,price]=products[i];return `<div class=product><button data-a="try:${i}">${img(k)}<b>${name}</b><small>¥${price}</small></button>${btn('room:'+i,bag.includes(i)?'check':'plus',bag.includes(i)?'Remove from fitting room':'Add to fitting room','round '+(bag.includes(i)?'dark':''))}</div>`}).join('')||'<div class="empty stack"><h2>'+(query?'No matches':'No saved looks yet')+'</h2>'+primary('all','Explore closet')+'</div>'}
 let storeTab='Model'
-function savedPage(){let ids=storeTab==='Model'?saved:JSON.parse(localStorage.tbCamera||'[]').filter(i=>saved.includes(i));return `<header>${btn('all','chevron-left','Back')}${btn('login','settings','Account')}</header><div class=saved><div class=row><img src="${avatar()}"><div><h2>Saved Items</h2><small>Your favorite pieces, all in one place.</small></div></div><div class=choice><button class=glass data-a=model>My Model</button><button class=glass data-a=balance>Balance</button></div><div class="between row"><b>Saved items</b><small>Recent first</small></div><div class=tabs>${['Model','Camera'].map(t=>'<button class="'+(t===storeTab?'active':'')+'" data-a="store:'+t+'">'+t+' saves</button>').join('')}</div><div class=saved-grid>${ids.map(i=>'<button aria-label="'+products[i][0]+'" data-a="savedLook:'+i+'"><div class=model>'+model(i)+'</div></button>').join('')}</div>${!ids.length?primary('all','Explore closet'):'<b>One item. Your own preview.</b><p>Open an item to revisit its preview<br>or continue shopping.</p>'}</div>`}
+function savedPage(){let ids=storeTab==='Model'?saved:JSON.parse(localStorage.tbCamera||'[]').filter(i=>saved.includes(i));return `<header>${btn('all','chevron-left','Back')}${btn('login','settings','Account')}</header><div class=saved><div class=row><img src="${avatar()}"><div><h2>Saved Items</h2><small>Your favorite pieces, all in one place.</small></div></div><div class=choice><button class=glass data-a=model>My Model</button><button class=glass data-a=balance>Balance</button></div><div class="between row"><b>Saved items</b><small>Recent first</small></div><div class=tabs>${['Model','Camera'].map(t=>'<button class="'+(t===storeTab?'active':'')+'" data-a="store:'+t+'">'+t+' saves</button>').join('')}</div><div class=saved-grid>${ids.map(i=>'<button aria-label="'+products[i][0]+'" data-a="savedLook:'+i+'"><div class=model>'+model(i,snapshots[i]||{})+'</div></button>').join('')}</div>${!ids.length?primary('all','Explore closet'):'<b>One item. Your own preview.</b><p>Open an item to revisit its preview<br>or continue shopping.</p>'}</div>`}
 const categories=['Tops','Bottoms','Suits']
 
 const group=i=>products[i][3]
@@ -53,24 +53,22 @@ function adjacent(dir){
   return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
 }
 function updateRail(){
-  const rail=room.querySelector('.rail'),previous=rail.scrollLeft
+  const rail=room.querySelector('.rail')
   last[group(current)]=current
   rail.innerHTML=categories.map(c=>{
     const i=last[c]??bag.find(j=>group(j)===c)
     const thumb=i!=null?img(products[i][1]):c==='Tops'?img('658ac'):'<img alt="" src="'+(c==='Bottoms'?'2b501':'d7643')+'.png">'
     return '<button class=chip aria-pressed="'+(group(current)===c)+'" data-a="pick:'+c+'">'+thumb+'<span>'+c+'<small>'+(i!=null?products[i][0]:'Select')+'</small></span>'+icon('chevron-right')+'</button>'
   }).join('')
-  const active=rail.querySelector('[aria-pressed=true]')
-  rail.scrollLeft=previous
-  rail.scrollTo({left:active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2,behavior:reduce.matches?'instant':'smooth'})
+  const range=rail.scrollWidth-rail.clientWidth
+  const index=categories.indexOf(group(current))
+  rail.scrollLeft=range*index/(categories.length-1)
 }
 function toggleRoom(i,b){
   const avatar=home.querySelector('.avatar'),add=!bag.includes(i)
   if(add)bag.unshift(i)
   else bag.splice(bag.indexOf(i),1)
   localStorage.tbRoom=JSON.stringify(bag)
-  if(add)last[group(i)]=i
-  else if(last[group(i)]===i)delete last[group(i)]
   b.classList.toggle('dark',add)
   b.setAttribute('aria-label',add?'Remove from fitting room':'Add to fitting room')
   b.innerHTML=icon(add?'check':'plus')
@@ -107,42 +105,86 @@ function render(scroll=0){home.hidden=false;room.hidden=true;stop();home.innerHT
 ${page==='Search'?'':`<div class=tabs>${cat.map(c=>'<button class="'+(filter===c?'active':'')+'" data-a="filter:'+c+'">'+c+'</button>').join('')}</div>`}
 <div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
-// Calibrated head and sole positions in the seven wardrobe sheets.
-function model(i){
+// Model sheet registration: width, waist, sole, left wrist, right wrist.
+const anchors={
+ 7:[384,411,985,87,305],11:[298,401,969,45,250],12:[298,401,969,46,250],
+ 13:[298,402,969,45,250],14:[298,401,969,45,251],15:[298,401,969,45,250],
+ 16:[323,413,980,54,273],17:[287,419,980,31,244],18:[300,414,980,43,258],
+ 19:[298,418,980,42,259],20:[302,418,980,41,258]
+}
+// Follow each hem and both cuffs, leaving the lower garment and hands visible.
+const hems={
+ 3:'M0 0H384V440H314Q307 419 293 419L282 421L275 402Q210 415 130 408L112 436L101 506Q85 501 72 507H0Z',
+ 0:'M0 0H384V440H311Q304 418 287 419L274 434L225 440V412L172 415L169 437L119 433L103 501Q86 494 69 502H0Z',
+ 4:'M0 0H384V450H324Q310 423 290 430L249 494Q211 517 110 492L99 532Q84 526 64 534H0Z',
+ 5:'M0 0H384V450H324Q310 423 290 430L284 426Q200 452 125 436L113 455L96 529Q84 523 64 530H0Z'
+}
+const snapshots=JSON.parse(localStorage.tbPairs||'{}')
+function outfit(i,state=last){
+ if(group(i)==='Suits')return {Suits:i}
+ return {Tops:group(i)==='Tops'?i:state.Tops??8,Bottoms:group(i)==='Bottoms'?i:state.Bottoms??10}
+}
+function lookHash(i){
+ const pair=outfit(i)
+ return '#look-'+i+(pair.Suits!=null?'':'-'+(group(i)==='Tops'?pair.Bottoms:pair.Tops))
+}
+function layers(i,state){
+ const {Tops:t,Bottoms:b}=outfit(i,state)
+ if(t==null||t===8||b===10)return null
+ const [w,waist,sole,left,right]=anchors[b],long=t===4||t===5
+ const sx=((long?310:302)-85)/(right-left),sy=((long?1003:985)-(long?405:401))/(sole-waist)
+ return [[b,85-left*sx,(long?405:401)-waist*sy,w*sx,1024*sy],[t,0,0,384,1024,hems[t]]]
+}
+function model(i,state=last){
+ const pair=layers(i,state),look=outfit(i,state)
+ if(pair)i=look.Tops
+ else i=look.Suits??(look.Tops===8?look.Bottoms:look.Tops)
  const [top,end]=i<11?(i===1||i===2||i===9?[42,998]:[4,5,6].includes(i)?[39,1003]:[45,985]):
    [[69,969],[63,980],[57,968],[50,978]][Math.floor((i-11)/5)]
  const scale=94.5/(end-top)
- return '<img alt="" style="--figure-top:'+(1.75-top*scale)+'%;--figure-height:'+1024*scale+'%" src="'+products[i][4]+'">'
+ const style='--figure-top:'+(1.75-top*scale)+'%;--figure-height:'+1024*scale+'%'
+ if(!pair)return '<img alt="" style="'+style+'" src="'+products[i][4]+'">'
+ return '<svg class="outfit" viewBox="0 0 384 1024" style="'+style+'" aria-hidden="true">'+pair.map(([id,x,y,w,h,path])=>
+  `<image href="${products[id][4]}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" ${path?`style="clip-path:path('${path}')"`:''}/>`).join('')+'</svg>'
 }
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 function fit(i,rect){let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?model(8):model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 let m=room.querySelector('.model');if(rect){let el=new Image();el.src=pic(d[1]);el.className='fly';let b=main.getBoundingClientRect();Object.assign(el.style,{left:rect.left-b.left+'px',top:rect.top-b.top+'px',width:rect.width+'px',height:rect.height+'px'});room.append(el);let dx=b.left+b.width/2-rect.left-rect.width/2,dy=b.top+b.height*.37-rect.top-rect.height/2;el.animate([{opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:0}],{duration:590,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished.then(()=>el.remove());if(i===0)setTimeout(()=>{if(run===token){const before=m.firstChild;m.insertAdjacentHTML('beforeend',model(i));const timing={duration:reduce.matches?0:400,easing:'ease-in-out',fill:'forwards'};m.lastChild.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],timing);before.animate([{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],timing).finished.then(()=>before.remove())}},530)}
-if(rect)m.animate([{opacity:0},{opacity:1}],{duration:280});let beam=document.createElement('div');beam.className='scan';m.after(beam);beam.onanimationend=()=>beam.remove();if(cam)cameraView()}
+if(rect)m.animate([{opacity:0},{opacity:1}],{duration:280});if(cam)cameraView()}
 async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
 async function live(){if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
-function save(i){saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
+function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
 function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b></div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
 function row(a,ic,t,s=''){return `<button class="sheetrow glass row" data-a="${a}">${icon(ic)}<b>${t}<small>${s}</small></b>${icon('chevron-right')}</button>`}
 function buy(){const [n,k]=products[current];sheet(`<div class="purchase stack"><img class=hero src="${pic(k)}"><div class="row between"><div><b>${n}</b><small>Price at retailer</small></div><button data-a=details>Details ›</button></div>${primary('details','Buy Now')}</div>`)}
 function share(){sheet('<div class="sharing stack"><div class=portrait><div class=model>'+model(current)+'</div></div><div class="row" style="justify-content:center"><div style="text-align:center">'+btn('download','download','Download look')+'<small>'+('Save image')+'</small></div><div style="text-align:center">'+btn('send','share','Share look')+'<small>Share</small></div></div></div>')}
-async function download(){const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1350;let ctx=canvas.getContext('2d'),im=new Image();im.src=products[current][4];await im.decode();ctx.fillStyle='#fff';ctx.fillRect(0,0,900,1350);let w=im.width*1220/im.height;ctx.drawImage(im,(900-w)/2,20,w,1220);ctx.fillStyle='#191d17';ctx.font='bold 34px DM';ctx.textAlign='center';ctx.fillText('Try & Buy   /   '+products[current][0],450,1300);let a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',.94);a.download='TryBuy-look.jpg';a.click()}
+async function download(){const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1350;let ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,900,1350)
+ const look=outfit(current),single=look.Suits??(look.Tops===8?look.Bottoms:look.Tops)
+ const pieces=layers(current)||[[single]]
+ ctx.save();ctx.translate(450,20);ctx.scale(1220/1024,1220/1024);ctx.translate(-192,0)
+ for(const [id,x,y,w,h,path] of pieces){
+   const im=new Image();im.src=products[id][4];await im.decode()
+   if(path)ctx.clip(new Path2D(path))
+   ctx.drawImage(im,x??(384-im.width)/2,y??0,w??im.width,h??1024)
+ }
+ ctx.restore();ctx.fillStyle='#191d17';ctx.font='bold 34px DM';ctx.textAlign='center';ctx.fillText('Try & Buy   /   '+products[current][0],450,1300);let a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',.94);a.download='TryBuy-look.jpg';a.click()}
 
 function login(){if(localStorage.tbUser)return sheet('<h2>My account</h2>'+row('model','user','My model')+primary('logout','Sign out'));sheet(`<div class=account>${btn('close','chevron-left','Back')}<div class=form><img src=login-logo.png alt="Try & Buy"><p id=hint>See how it looks on you.</p><label class=field><input id=email type=email placeholder="Email address"></label><label class=field><input id=code inputmode=numeric maxlength=6 placeholder="Verification code"><button data-a=get>Get code</button></label><button class=primary disabled data-a=verify>Continue with email</button><small>or</small><button class="row glass social" data-a=demo><img src=login-google.png>Continue with Google</button><button class="row glass social" data-a=demo><img src=login-apple.png>Continue with Apple</button><p>By signing in, you agree to the Terms of Use and Privacy Policy.</p></div></div>`);let valid=()=>{$('[data-a=verify]').disabled=!$('#email').value||!$('#email').validity.valid||!/^\d{6}$/.test($('#code').value)};$('#code').oninput=$('#email').oninput=valid}
 function profile(){sheet('<h2>My model</h2><div class=portrait><div class=model>'+model(current)+'</div></div>'+row('upload','image','Choose profile photo','Local preview only')+primary('measure','Model preferences'))}
 let uploading=false
 $('#upload').onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);if(uploading){sheet('<h2>Clothing preview</h2><img class=hero src="'+url+'">'+primary('import','Add to closet'));source=url}else{photo=url;render();profile()}e.target.value=''}
-function openLook(i,r,keep=false){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'','#look-'+i)}else history.replaceState({},'','#look-'+i);if(!keep)zoom=0;fit(i,r)}
+function openLook(i,r,keep=false){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r)}
 function leave(){clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search);render(origin)}
 window.onpopstate=leave
 document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
 case 'page':case 'all':case 'guest':closeSheet();page=v||'Closet';filter='All';query='';render();break
 case 'filter':filter=v;$('.scroll').scrollTop=0;document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
 case 'room':toggleRoom(i,b);break
-case 'savedLook':cam=storeTab==='Camera';openLook(i);break;case 'try':cam=false;openLook(i,b.querySelector('img').getBoundingClientRect());break
+case 'savedLook':if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':cam=false;openLook(i,b.querySelector('img').getBoundingClientRect());break
 case 'resume':cam=false;openLook(bag[0]??current);break
 case 'finish':case 'back':leave();break
 case 'close':dismiss();break
@@ -210,7 +252,6 @@ function settleLook(g,commit){
   if(commit){
     openLook(g.next,null,true)
     const stage=room.querySelector('.stage')
-    stage.querySelector('.scan')?.remove()
     target=document.createElement('div')
     target.className='look-slide'
     target.append(stage.querySelector('.model'))
@@ -285,7 +326,7 @@ function release(e){
     if(cam){cam=false;stop()}
     openLook(next,null,true)
     move($('.stage'),-Math.sign(dx)*82+'px 0','0 0',380)
-    pulse(room.querySelector('.chip[aria-pressed=true]'));return
+    pulse(room.querySelector('.chip[aria-pressed=true] img'));return
   }
 
   move(n,n.style.translate||'0 0','0 0')
@@ -303,6 +344,10 @@ document.onkeydown=e=>{if(e.key==='Escape'){if(!overlay.hidden)closeSheet();else
 if(location.hash==='#bottoms')filter='Bottoms'
 if(location.hash==='#suits')filter='Suits'
 render()
-let match=location.hash.match(/^#look-([0-9]+)$/)
-if(match&&products[+match[1]])fit(+match[1])
+let match=location.hash.match(/^#look-([0-9]+)(?:-([0-9]+))?$/)
+if(match&&products[+match[1]]){
+ const other=Number(match[2])
+ if(products[other]&&group(other)!==group(+match[1])&&group(other)!=='Suits')last[group(other)]=other
+ fit(+match[1])
+}
 for(const i of [8,0,1,11,21]){let pre=new Image();pre.src=products[i][4]}
