@@ -233,6 +233,7 @@ function cardTransition(card,back=false){
    if(back){
      endPlayback()
      room.hidden=true
+     home.querySelectorAll('.product').forEach(item=>item.style.animation='none')
      home.hidden=false
      home.querySelector('.scroll').scrollTop=origin
      room.inert=false
