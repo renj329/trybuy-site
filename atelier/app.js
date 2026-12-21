@@ -365,10 +365,6 @@ function move(el,from,to,ms=300){
   el.style.translate=to
   if(!reduce.matches)el.animate([{translate:from},{translate:to}],{duration:ms,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
-function applySwipe(next,axis){
-  if(axis==='x')last[group(next)]=next
-  openLook(axis==='x'?current:next,null,true)
-}
 function trackLook(g,dy){
   const stage=g.n
   if(!g.outgoing){
@@ -395,7 +391,7 @@ function settleLook(g,commit){
   const {outgoing,preview,direction,span,offset}=g
   let target=preview
   if(commit){
-    applySwipe(g.next,g.axis)
+    openLook(g.next,null,true)
     const stage=room.querySelector('.stage')
     target=document.createElement('div')
     target.className='look-slide'
@@ -471,7 +467,7 @@ function release(e){
     if(g.outgoing){
       trackLook(g,delta)
       settleLook(g,commit)
-    }else if(commit)applySwipe(adjacent(-Math.sign(delta),axis),axis)
+    }else if(commit)openLook(adjacent(-Math.sign(delta),axis),null,true)
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
