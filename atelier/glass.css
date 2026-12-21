@@ -71,3 +71,21 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .picker .product button[aria-pressed=true]:after{content:'✓';position:absolute;right:8px;top:8px;background:#202020;color:white;border-radius:50%;width:23px;text-align:center;line-height:23px}
 .product button.dark[data-a^="room:"]{background:#202120;color:white}
 .product>button:first-child img:is([src="sky.jpg"],[src="ivory.jpg"]){object-fit:contain}
+
+/* Keep a single camera frame for preview, drag, commit and playback. */
+.stage .model > :is(img,.sprite,video){
+  position:absolute;
+  inset:var(--figure-top) auto auto 50%;
+  height:var(--figure-height);
+  width:auto;
+  max-width:none;
+  translate:-50% 0;
+  transform:none;
+}
+.stage .model > :is(video,img[src="ivory.jpg"],img[src="sky.jpg"]){
+  width:auto;
+  aspect-ratio:720/1076;
+  object-fit:contain;
+  -webkit-mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent);
+  mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent);
+}

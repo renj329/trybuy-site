@@ -95,7 +95,17 @@ function render(scroll=0){stopPair();home.hidden=false;room.hidden=true;stop();h
 ${page==='Search'?'':`<div class=tabs>${cat.map(c=>'<button class="'+(filter===c?'active':'')+'" data-a="filter:'+c+'">'+c+'</button>').join('')}</div>`}
 <div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
-function model(i){let v=products[i][4];return typeof v==='string'?img(v):'<div class=sprite style="--pos:'+([18,269,519,771,1020,1271][v]/1286*100)+'%"></div>'}
+// Source height and head-to-sole pixel bounds, including the terminal row.
+const modelBounds={
+  '52cac':[1390,24,1338],'36c9d':[1440,24,1423],base:[1440,26,1422],
+  ivory:[1076,12,1060],sky:[1076,12,1056]
+}
+function framing(v){
+  const [height,top,end]=modelBounds[v]||[1024,71,[962,962,962,963,963,964][v]]
+  const scale=94.5/(end-top)
+  return '--figure-height:'+height*scale+'%;--figure-top:'+(1.75-top*scale)+'%;'
+}
+function model(i){let v=products[i][4];return typeof v==='string'?'<img alt="" style="'+framing(v)+'" src="'+pic(v)+'">':'<div class=sprite style="'+framing(v)+'--pos:'+([18,269,519,771,1020,1271][v]/1286*100)+'%"></div>'}
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
@@ -111,7 +121,7 @@ function stopPair(){
 }
 function startPair(i){
   const modelEl=room.querySelector('.stage .model')
-  modelEl.innerHTML=['ivory','sky'].map(k=>`<video muted playsinline loop preload="auto" poster="${k}.jpg" src="${k}.mp4"></video>`).join('')
+  modelEl.innerHTML=['ivory','sky'].map(k=>`<video style="${framing(k)}" muted playsinline loop preload="auto" poster="${k}.jpg" src="${k}.mp4"></video>`).join('')
   const players=[...modelEl.children]
   if(phaseAt)players.forEach(v=>{v.currentTime=(phase+(performance.now()-phaseAt)/1000)%6.7})
   pair={players}
@@ -174,7 +184,7 @@ function finishReveal(g,delta,commit){
   icons()
 }
 
-function fit(i,rect){stopPair();room.classList.toggle("motion",videoLook(i)&&!cam);let token=++run;current=i;size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?'<img src=a53a6.webp>':model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect){stopPair();room.classList.toggle("motion",videoLook(i)&&!cam);let token=++run;current=i;size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?'<img style="'+framing('base')+'" src=a53a6.webp>':model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 let m=room.querySelector('.model');if(videoLook(i)&&!cam){startPair(i);return}if(rect){let el=new Image();el.src=pic(d[1]);el.className='fly';let b=main.getBoundingClientRect();Object.assign(el.style,{left:rect.left-b.left+'px',top:rect.top-b.top+'px',width:rect.width+'px',height:rect.height+'px'});room.append(el);let dx=b.left+b.width/2-rect.left-rect.width/2,dy=b.top+b.height*.37-rect.top-rect.height/2;el.animate([{opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:0}],{duration:590,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished.then(()=>el.remove());if(i===0)setTimeout(()=>{if(run===token){const before=m.firstChild;m.insertAdjacentHTML('beforeend',model(i));const timing={duration:reduce.matches?0:400,easing:'ease-in-out',fill:'forwards'};m.lastChild.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],timing);before.animate([{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],timing).finished.then(()=>before.remove())}},530)}
 if(rect)m.animate([{opacity:0},{opacity:1}],{duration:280});let beam=document.createElement('div');beam.className='scan';m.after(beam);beam.onanimationend=()=>beam.remove();if(cam)cameraView()}
 async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
@@ -206,7 +216,7 @@ case 'close':dismiss();break
 case 'camera':cam=!cam;if(!cam)stop();openLook(current);break
 case 'live':await live();break
 case 'Save':save(current);if(cam){localStorage.tbCamera=JSON.stringify([...new Set([...JSON.parse(localStorage.tbCamera||'[]'),current])])}break
-case 'zoom':zoom=i;room.querySelector('.model').className='model '+['','upper','lower'][i];document.querySelectorAll('.zoom button').forEach((n,j)=>n.classList.toggle('on',i===j));break
+case 'zoom':zoom=i;room.querySelector('.stage .model').className='model '+['','upper','lower'][i];document.querySelectorAll('.zoom button').forEach((n,j)=>n.classList.toggle('on',i===j));break
 case 'pick':picker(v);break
 case 'store':storeTab=v;render();break;case 'balance':sheet('<h2>Balance</h2><p>¥0.00</p>'+primary('close','Done'));break;case 'wear':if(i===current&&!cam){closeSheet();break}if(pair&&videoLook(i)){closeSheet();if(current!==i)finishReveal({axis:'y',n:room.querySelector('.stage')},-1,true);break}cam=false;stop();openLook(i,b.querySelector('img').getBoundingClientRect());break
 case 'details':details();break;case 'Buy':buy();break
