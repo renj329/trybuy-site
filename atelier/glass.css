@@ -127,3 +127,6 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 
 .motion .stage.synced video{mask-image:linear-gradient(transparent,#000 1.5%,#000 98.5%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1.5%,#000 98.5%,transparent)}
 .motion .rail .chip img{mix-blend-mode:multiply;object-fit:contain}
+
+#home.behind-room[hidden]{display:block!important;pointer-events:none}
+#home.behind-room .product{animation:none}

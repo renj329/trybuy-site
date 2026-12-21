@@ -150,9 +150,9 @@ function model(i,state=last){
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
-function fit(i,rect){endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?model(8):model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
-let m=room.querySelector('.model');if(rect){let el=new Image();el.src=pic(d[1]);el.className='fly';let b=main.getBoundingClientRect();Object.assign(el.style,{left:rect.left-b.left+'px',top:rect.top-b.top+'px',width:rect.width+'px',height:rect.height+'px'});room.append(el);let dx=b.left+b.width/2-rect.left-rect.width/2,dy=b.top+b.height*.37-rect.top-rect.height/2;el.animate([{opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:0}],{duration:590,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished.then(()=>el.remove());if(i===0)setTimeout(()=>{if(run===token){const before=m.firstChild;m.insertAdjacentHTML('beforeend',model(i));const timing={duration:reduce.matches?0:400,easing:'ease-in-out',fill:'forwards'};m.lastChild.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],timing);before.animate([{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],timing).finished.then(()=>before.remove())}},530)}
-if(rect)m.animate([{opacity:0},{opacity:1}],{duration:280});if(cam)cameraView()}
+function fit(i,rect){finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?model(8):model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+let m=room.querySelector('.model');if(rect){if(!rect.shared){let el=new Image();el.src=pic(d[1]);el.className='fly';let b=main.getBoundingClientRect();Object.assign(el.style,{left:rect.left-b.left+'px',top:rect.top-b.top+'px',width:rect.width+'px',height:rect.height+'px'});room.append(el);let dx=b.left+b.width/2-rect.left-rect.width/2,dy=b.top+b.height*.37-rect.top-rect.height/2;el.animate([{opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:0}],{duration:590,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished.then(()=>el.remove())}if(i===0)setTimeout(()=>{if(run===token){const before=m.firstChild;m.insertAdjacentHTML('beforeend',model(i));const timing={duration:reduce.matches?0:400,easing:'ease-in-out',fill:'forwards'};m.lastChild.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],timing);before.animate([{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],timing).finished.then(()=>before.remove())}},530)}
+if(rect&&!rect.shared)m.animate([{opacity:0},{opacity:1}],{duration:280});if(cam)cameraView()}
 async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
 async function live(){if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
@@ -177,18 +177,103 @@ function login(){if(localStorage.tbUser)return sheet('<h2>My account</h2>'+row('
 function profile(){sheet('<h2>My model</h2><div class=portrait><div class=model>'+model(current)+'</div></div>'+row('upload','image','Choose profile photo','Local preview only')+primary('measure','Model preferences'))}
 let uploading=false
 $('#upload').onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);if(uploading){sheet('<h2>Clothing preview</h2><img class=hero src="'+url+'">'+primary('import','Add to closet'));source=url}else{photo=url;render();profile()}e.target.value=''}
+// Animate the live fitting room from the product's actual on-screen bounds.
+let entryCard=null,finishEntry=null
+function cardTransition(card,back=false){
+ const img=card.querySelector('img')
+ const box=main.getBoundingClientRect()
+ const r=img.getBoundingClientRect(),c=card.getBoundingClientRect()
+ if(reduce.matches||!r.width||r.bottom<=box.top||r.top>=box.bottom)return false
+ const top=Math.max(0,Math.min(c.top,r.top)-box.top)
+ const bottom=Math.max(0,box.bottom-Math.max(c.bottom,r.bottom))
+ const left=Math.max(0,Math.min(c.left,r.left)-box.left)
+ const right=Math.max(0,box.right-Math.max(c.right,r.right))
+ const clip='inset('+[top,right,bottom,left].join('px ')+'px round 26px)'
+ const ghost=img.cloneNode()
+ const style=getComputedStyle(img)
+ ghost.className='fly'
+ Object.assign(ghost.style,{left:r.left-box.left+'px',top:r.top-box.top+'px',width:r.width+'px',height:r.height+'px',clipPath:style.clipPath,filter:style.filter,objectFit:style.objectFit})
+ main.append(ghost)
+ img.style.visibility='hidden'
+ home.inert=true
+ const groupName=group(entryCard.id)
+ const anchor={Tops:.345,Bottoms:.615,Suits:.475}[groupName]
+ const scale=Math.min(1.5,box.width*(groupName==='Suits'?.54:.39)/r.width)
+ const dx=box.left+box.width/2-r.left-r.width/2
+ const dy=box.top+box.height*anchor-r.top-r.height/2
+ const animations=[]
+ function animate(el,frames,duration,delay=0,easing='cubic-bezier(.23,.82,.23,1)'){
+   animations.push(el.animate(frames,{duration,delay,fill:'both',easing}))
+ }
+ const duration=back?335:510
+ const full='inset(0px 0px 0px 0px round 0px)'
+ animate(room,back?[{clipPath:full},{clipPath:clip}]:[{clipPath:clip},{clipPath:full}],duration,0,back?'cubic-bezier(.4,0,.2,1)':undefined)
+ const dim={opacity:.42,transform:'scale(.975)'},clear={opacity:1,transform:'scale(1)'}
+ const shade=[{filter:'brightness(1)'},{filter:'brightness(.9)'}]
+ animate(home,back?[dim,clear]:[clear,dim],duration)
+ animate(home,back?shade.reverse():shade,duration)
+ const start={opacity:1,transform:'translate(0,0) scale(1)'}
+ const end={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'}
+ animate(ghost,back?[end,start]:[start,{...end,opacity:.85,offset:.57},end],back?335:355)
+ const stage=room.querySelector('.stage')
+ const near={opacity:0,transform:'translate('+(-dx*.15)+'px,'+(-dy*.13)+'px) scale(.88)'}
+ animate(stage,back?[clear,near]:[near,clear],back?230:360,back?0:150)
+ for(const el of room.querySelectorAll('.rail,.bar,.actions')){
+   const hidden={opacity:0,transform:el.matches('.rail')?'translateY(22px)':el.matches('.bar')?'translateY(-10px)':'translateX(14px)'}
+   animate(el,back?[clear,hidden]:[hidden,clear],back?145:240,back?0:245)
+ }
+ const finish=()=>{
+   if(finishEntry!==finish)return
+   finishEntry=null
+   animations.forEach(a=>a.cancel())
+   ghost.remove()
+   img.style.visibility=''
+   home.classList.remove('behind-room')
+   home.inert=false
+   if(back){
+     endPlayback()
+     room.hidden=true
+     home.hidden=false
+     home.querySelector('.scroll').scrollTop=origin
+     room.inert=false
+     card.focus({preventScroll:true})
+     entryCard=null
+   }
+ }
+ finishEntry=finish
+ animations[0].finished.then(finish,finish)
+ return true
+}
+function fromCard(i,card){
+ finishEntry?.()
+ entryCard={id:i,card}
+ const look=outfit(i)
+ home.classList.add('behind-room')
+ if(i===9||look.Tops===8&&look.Bottoms===7)enterMotion(i===9?1:0)
+ else openLook(i,reduce.matches?null:{shared:true})
+ if(!cardTransition(card))home.classList.remove('behind-room')
+}
 function openLook(i,r,keep=false){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r)}
-function leave(){clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search);render(origin)}
+function leave(){finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+ if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
+   home.classList.add('behind-room')
+   home.querySelector('.scroll').scrollTop=origin
+   room.inert=true
+   if(cardTransition(entryCard.card,true))return
+   room.inert=false
+   home.classList.remove('behind-room')
+ }
+ entryCard=null
+ render(origin)
+}
 window.onpopstate=leave
-document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
+document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;finishEntry?.();let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
 case 'page':case 'all':case 'guest':closeSheet();page=v||'Closet';filter='All';query='';render();break
 case 'filter':filter=v;$('.scroll').scrollTop=0;document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
 case 'room':toggleRoom(i,b);break
 case 'savedLook':if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':{
  cam=false
- const look=outfit(i)
- if(i===9||look.Tops===8&&look.Bottoms===7)enterMotion(i===9?1:0)
- else openLook(i,b.querySelector('img').getBoundingClientRect())
+ fromCard(i,b)
  break
 }
 case 'motion':enterMotion();break
@@ -288,6 +373,7 @@ let ignoreClickUntil=0
 main.addEventListener('pointerdown',e=>{
   const n=e.target.closest('.stage,.handle,.photo')
   if(!n||!e.isPrimary)return
+  finishEntry?.()
   if(n.matches('.stage')){
     const keep=n.querySelector('.settling')
     if(keep){
