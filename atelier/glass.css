@@ -130,3 +130,11 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 
 #home.behind-room[hidden]{display:block!important;pointer-events:none}
 #home.behind-room .product{animation:none}
+#room:not(.motion) .rail::before,#room:not(.motion) .rail::after{display:none}
+.rail-track{display:flex;flex:none;gap:12px;padding-inline:var(--edge);width:max-content;min-width:100%;box-sizing:border-box}
+.product>button[data-a^="try:"]:active{transform:none}
+main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change:transform,opacity}
+.dock nav button{position:relative;overflow:visible}
+.dock nav .on{background:transparent}
+.dock nav .selection{position:absolute;inset:0;border-radius:99px;background:#15151516;pointer-events:none;box-shadow:inset 0 1px 1px #ffffff61}
+.dock nav button img{position:relative}

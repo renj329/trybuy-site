@@ -55,7 +55,10 @@ function adjacent(dir){
 function updateRail(){
   const rail=room.querySelector('.rail')
   last[group(current)]=current
-  rail.innerHTML=categories.map(c=>{
+  const track=document.createElement('div')
+  track.className='rail-track'
+  rail.replaceChildren(track)
+  track.innerHTML=categories.map(c=>{
     const i=last[c]??bag.find(j=>group(j)===c)
     const thumb=i!=null?img(products[i][1]):c==='Tops'?img('658ac'):'<img alt="" src="'+(c==='Bottoms'?'2b501':'d7643')+'.png">'
     return '<button class=chip aria-pressed="'+(group(current)===c)+'" data-a="pick:'+c+'">'+thumb+'<span>'+c+'<small>'+(i!=null?products[i][0]:'Select')+'</small></span>'+icon('chevron-right')+'</button>'
@@ -103,7 +106,7 @@ function picker(c){
 }
 function render(scroll=0){endPlayback();home.hidden=false;room.hidden=true;stop();home.innerHTML=`<div class=scroll>${page==='Profile'?savedPage():`<header>${page==='Search'?`${btn('all','chevron-left','Back')}<label class=field>${icon('search')}<input placeholder="Search for items" type=search></label>`:'<h1>Try <img src="bef2c.svg" alt="&"> Buy</h1><button data-a=motion class="glass motion-entry"><i data-lucide=play></i>Motion</button>'}</header>
 ${page==='Search'?'':`<div class=tabs>${cat.map(c=>'<button class="'+(filter===c?'active':'')+'" data-a="filter:'+c+'">'+c+'</button>').join('')}</div>`}
-<div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
+<div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;home.querySelector('nav .on').insertAdjacentHTML('afterbegin','<span class=selection></span>');icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
 // Model sheet registration: width, waist, sole, left wrist, right wrist.
 const anchors={
@@ -150,9 +153,9 @@ function model(i,state=last){
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
-function fit(i,rect){finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect&&i===0?model(8):model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
-let m=room.querySelector('.model');if(rect){if(!rect.shared){let el=new Image();el.src=pic(d[1]);el.className='fly';let b=main.getBoundingClientRect();Object.assign(el.style,{left:rect.left-b.left+'px',top:rect.top-b.top+'px',width:rect.width+'px',height:rect.height+'px'});room.append(el);let dx=b.left+b.width/2-rect.left-rect.width/2,dy=b.top+b.height*.37-rect.top-rect.height/2;el.animate([{opacity:1},{transform:'translate('+dx+'px,'+dy+'px) scale(.55)',opacity:0}],{duration:590,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished.then(()=>el.remove())}if(i===0)setTimeout(()=>{if(run===token){const before=m.firstChild;m.insertAdjacentHTML('beforeend',model(i));const timing={duration:reduce.matches?0:400,easing:'ease-in-out',fill:'forwards'};m.lastChild.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],timing);before.animate([{clipPath:'inset(0)'},{clipPath:'inset(100% 0 0 0)'}],timing).finished.then(()=>before.remove())}},530)}
-if(rect&&!rect.shared)m.animate([{opacity:0},{opacity:1}],{duration:280});if(cam)cameraView()}
+function fit(i,rect){finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
+if(cam)cameraView()}
 async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
 async function live(){if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
@@ -179,20 +182,48 @@ let uploading=false
 $('#upload').onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file);if(uploading){sheet('<h2>Clothing preview</h2><img class=hero src="'+url+'">'+primary('import','Add to closet'));source=url}else{photo=url;render();profile()}e.target.value=''}
 // Animate the live fitting room from the product's actual on-screen bounds.
 let entryCard=null,finishEntry=null
+// Only the visible garment travels. Remove the connected studio backdrop
+// from opaque thumbnails without keying out white details inside the garment.
+function garmentLayer(img){
+ const layer=document.createElement('canvas')
+ const ratio=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight))
+ const w=layer.width=Math.round(img.naturalWidth*ratio),h=layer.height=Math.round(img.naturalHeight*ratio)
+ if(!w||!h)return img.cloneNode()
+ const ctx=layer.getContext('2d')
+ ctx.drawImage(img,0,0,w,h)
+ let frame
+ try{frame=ctx.getImageData(0,0,w,h)}catch{return img.cloneNode()}
+ const px=frame.data
+ if(!px[3])return layer
+ const queue=new Uint32Array(w*h)
+ let count=0
+ function visit(n){
+   const p=n*4
+   if(!px[p+3]||Math.min(px[p],px[p+1],px[p+2])<225)return
+   if(Math.max(Math.abs(px[p]-px[0]),Math.abs(px[p+1]-px[1]),Math.abs(px[p+2]-px[2]))>9)return
+   px[p+3]=0
+   queue[count++]=n
+ }
+ for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+ for(let k=0;k<count;k++){
+   const n=queue[k]
+   if(n%w)visit(n-1)
+   if(n%w<w-1)visit(n+1)
+   if(n>=w)visit(n-w)
+   if(n<w*(h-1))visit(n+w)
+ }
+ ctx.putImageData(frame,0,0)
+ return layer
+}
 function cardTransition(card,back=false){
  const img=card.querySelector('img')
  const box=main.getBoundingClientRect()
- const r=img.getBoundingClientRect(),c=card.getBoundingClientRect()
+ const r=img.getBoundingClientRect()
  if(reduce.matches||!r.width||r.bottom<=box.top||r.top>=box.bottom)return false
- const top=Math.max(0,Math.min(c.top,r.top)-box.top)
- const bottom=Math.max(0,box.bottom-Math.max(c.bottom,r.bottom))
- const left=Math.max(0,Math.min(c.left,r.left)-box.left)
- const right=Math.max(0,box.right-Math.max(c.right,r.right))
- const clip='inset('+[top,right,bottom,left].join('px ')+'px round 26px)'
- const ghost=img.cloneNode()
+ const ghost=garmentLayer(img)
  const style=getComputedStyle(img)
  ghost.className='fly'
- Object.assign(ghost.style,{left:r.left-box.left+'px',top:r.top-box.top+'px',width:r.width+'px',height:r.height+'px',clipPath:style.clipPath,filter:style.filter,objectFit:style.objectFit})
+ Object.assign(ghost.style,{left:r.left-box.left+'px',top:r.top-box.top+'px',width:r.width+'px',height:r.height+'px',clipPath:style.clipPath,filter:style.filter,objectFit:style.objectFit,objectPosition:style.objectPosition})
  main.append(ghost)
  img.style.visibility='hidden'
  home.inert=true
@@ -205,23 +236,13 @@ function cardTransition(card,back=false){
  function animate(el,frames,duration,delay=0,easing='cubic-bezier(.23,.82,.23,1)'){
    animations.push(el.animate(frames,{duration,delay,fill:'both',easing}))
  }
- const duration=back?335:510
- const full='inset(0px 0px 0px 0px round 0px)'
- animate(room,back?[{clipPath:full},{clipPath:clip}]:[{clipPath:clip},{clipPath:full}],duration,0,back?'cubic-bezier(.4,0,.2,1)':undefined)
- const dim={opacity:.42,transform:'scale(.975)'},clear={opacity:1,transform:'scale(1)'}
- const shade=[{filter:'brightness(1)'},{filter:'brightness(.9)'}]
- animate(home,back?[dim,clear]:[clear,dim],duration)
- animate(home,back?shade.reverse():shade,duration)
- const start={opacity:1,transform:'translate(0,0) scale(1)'}
- const end={opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'}
- animate(ghost,back?[end,start]:[start,{...end,opacity:.85,offset:.57},end],back?335:355)
- const stage=room.querySelector('.stage')
- const near={opacity:0,transform:'translate('+(-dx*.15)+'px,'+(-dy*.13)+'px) scale(.88)'}
- animate(stage,back?[clear,near]:[near,clear],back?230:360,back?0:150)
- for(const el of room.querySelectorAll('.rail,.bar,.actions')){
-   const hidden={opacity:0,transform:el.matches('.rail')?'translateY(22px)':el.matches('.bar')?'translateY(-10px)':'translateX(14px)'}
-   animate(el,back?[clear,hidden]:[hidden,clear],back?145:240,back?0:245)
- }
+ const start={transform:'translate3d(0,0,0) scale(1)'}
+ const end={transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')'}
+ animate(ghost,back?[end,start]:[start,end],back?330:420,0,'cubic-bezier(.24,.72,.24,1)')
+ const show=[{opacity:0},{opacity:1}],hide=show.slice().reverse()
+ animate(ghost,back?show:hide,back?115:165,back?0:190,'ease-in-out')
+ animate(home,back?show:hide,155,back?165:0)
+ animate(room,back?hide:show,back?155:245,back?0:80,'ease-in-out')
  const finish=()=>{
    if(finishEntry!==finish)return
    finishEntry=null
@@ -268,8 +289,26 @@ function leave(){finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet
  render(origin)
 }
 window.onpopstate=leave
+function changePage(next){
+ const from=home.querySelector('nav .selection')?.getBoundingClientRect()
+ page=next
+ filter='All'
+ query=''
+ render()
+ const active=home.querySelector('nav .on')
+ const pill=active.querySelector('.selection')
+ if(!from||reduce.matches)return
+ const dx=from.left-pill.getBoundingClientRect().left
+ if(Math.abs(dx)>1) pill.animate([
+   {transform:'translateX('+dx+'px)'},
+   {transform:'translateX('+dx*.45+'px) scale(1.18,1.16)',offset:.32},
+   {transform:'translateX('+(-Math.sign(dx)*3)+'px) scale(.96,1.08)',offset:.7},
+   {transform:'none'}
+ ],{duration:365,easing:'cubic-bezier(.3,.65,.34,1)'})
+ active.querySelector('img').animate([{transform:'scale(.88)'},{transform:'scale(1.18)',offset:.52},{transform:'none'}],{duration:315,easing:'ease-out'})
+}
 document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;finishEntry?.();let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
-case 'page':case 'all':case 'guest':closeSheet();page=v||'Closet';filter='All';query='';render();break
+case 'page':case 'all':case 'guest':closeSheet();changePage(v||'Closet');break
 case 'filter':filter=v;$('.scroll').scrollTop=0;document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
 case 'room':toggleRoom(i,b);break
 case 'savedLook':if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':{
@@ -324,7 +363,8 @@ function move(el,from,to,ms=300){
 function trackLook(g,dy){
   const stage=g.n
   if(!g.outgoing){
-    g.span=stage.clientHeight+58
+    g.span=g.axis==='x'?main.clientWidth:stage.clientHeight+58
+    g.position=value=>g.axis==='x'?value+'px 0':'0 '+value+'px'
     g.outgoing=document.createElement('div')
     g.outgoing.className='look-slide'
     g.outgoing.append(stage.querySelector('.model'))
@@ -339,8 +379,8 @@ function trackLook(g,dy){
     g.preview.innerHTML='<div class="'+g.outgoing.firstChild.className+'">'+model(g.next)+'</div>'
   }
   g.offset=Math.max(-g.span,Math.min(g.span,dy))
-  g.outgoing.style.translate='0 '+g.offset+'px'
-  g.preview.style.translate='0 '+(g.offset+direction*g.span)+'px'
+  g.outgoing.style.translate=g.position(g.offset)
+  g.preview.style.translate=g.position(g.offset+direction*g.span)
 }
 function settleLook(g,commit){
   const {outgoing,preview,direction,span,offset}=g
@@ -362,7 +402,7 @@ function settleLook(g,commit){
   }
   if(reduce.matches)return clean()
   const opts={duration:commit?330:205,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'}
-  const slide=(el,from,to)=>el.animate([{translate:'0 '+from+'px'},{translate:'0 '+to+'px'}],opts)
+  const slide=(el,from,to)=>el.animate([{translate:g.position(from)},{translate:g.position(to)}],opts)
   slide(discard,commit?offset:offset+direction*span,(commit?-1:1)*direction*span)
   slide(keep,commit?offset+direction*span:offset,0).onfinish=clean
   keep.classList.add('settling')
@@ -392,9 +432,9 @@ main.addEventListener('pointermove',e=>{
   if(!drag.axis)return
   if(n.matches('.handle'))n.closest('article').style.translate='0 '+Math.max(0,dy)+'px'
   else if(playback)return
-  else if(!cam&&drag.axis==='y'){
-    if(!reduce.matches)trackLook(drag,dy)
-  }else if(!cam)n.style.translate=dx*.5+'px 0'
+  else if(!cam&&!reduce.matches&&(drag.axis==='y'||group(current)!=='Suits')){
+    trackLook(drag,drag.axis==='x'?dx:dy)
+  }
 })
 function release(e){
   if(!drag||drag.id!==e.pointerId)return
@@ -411,17 +451,18 @@ function release(e){
     if(!cancel&&(dy>76||dy>24&&dt<230)){dismiss();return}
     move(a,a.style.translate,'0 0');return
   }
-  if(playback){
-    const distance=Math.abs(axis==='y'?dy:dx)
-    if(!cancel&&(distance>44||distance>20&&dt<210))switchMotion(1-(playback.pending??playback.index))
+  if(!cam&&axis==='x'&&group(current)==='Suits')return
+  if(playback&&axis==='y'){
+    if(!cancel&&(Math.abs(dy)>44||Math.abs(dy)>20&&dt<210))switchMotion(1-(playback.pending??playback.index))
     return
   }
-  if(axis==='y'&&!cam){
-    const commit=!cancel&&(Math.abs(dy)>58||Math.abs(dy)>22&&dt<210)
+  if(!cam){
+    const delta=axis==='x'?dx:dy
+    const commit=!cancel&&(Math.abs(delta)>(axis==='x'?48:58)||Math.abs(delta)>22&&dt<210)
     if(g.outgoing){
-      trackLook(g,dy)
+      trackLook(g,delta)
       settleLook(g,commit)
-    }else if(commit)openLook(adjacent(-Math.sign(dy)),null,true)
+    }else if(commit)openLook(adjacent(-Math.sign(delta)),null,true)
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
