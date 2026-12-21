@@ -60,3 +60,14 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .motion .stage .model:after{background:linear-gradient(#d6cfe3,#d0cada)}
 .motion .rail .chip,.motion .rail .chip:first-child,.motion .bar .round,.motion .actions .round:not(.liked .round){--frost:.23}
 .motion .chip img{border-radius:10px;object-fit:contain}
+.room-flight{position:fixed;width:96px;height:112px;object-fit:contain;pointer-events:none;z-index:999;border-radius:16px;filter:drop-shadow(0 7px 9px #14141829)}
+.avatar[data-count="0"]:after{display:none}
+.rail .chip:first-child{outline:none}
+.rail .chip[aria-pressed=true]{outline:2px solid #fff;outline-offset:-1px}
+.rail .chip span{overflow:hidden}
+.rail .chip small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker .field{min-width:0;flex:1}
+.picker input{min-width:0}
+.picker .product button[aria-pressed=true]:after{content:'✓';position:absolute;right:8px;top:8px;background:#202020;color:white;border-radius:50%;width:23px;text-align:center;line-height:23px}
+.product button.dark[data-a^="room:"]{background:#202120;color:white}
+.product>button:first-child img:is([src="sky.jpg"],[src="ivory.jpg"]){object-fit:contain}
