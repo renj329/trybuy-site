@@ -48,9 +48,14 @@ function target(c){
 function categoryStep(dir){
   return target(categories[(categories.indexOf(group(current))+dir+3)%3])
 }
-function adjacent(dir){
-  const ids=choices(group(current))
-  return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
+function adjacent(dir,axis='y'){
+  // The selected garment stays pinned during horizontal swipes.
+  const horizontal=axis==='x'&&group(current)!=='Suits'
+  const other=group(current)==='Tops'?'Bottoms':'Tops'
+  const item=horizontal?outfit(current)[other]:current
+  const ids=choices(group(item))
+  if(horizontal)dir=-dir
+  return ids[(ids.indexOf(item)+dir+ids.length)%ids.length]
 }
 function updateRail(){
   const rail=room.querySelector('.rail')
@@ -153,7 +158,7 @@ function model(i,state=last){
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
-function fit(i,rect){finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),categoryStep(1),categoryStep(-1)]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect){finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()}
 async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
@@ -360,6 +365,10 @@ function move(el,from,to,ms=300){
   el.style.translate=to
   if(!reduce.matches)el.animate([{translate:from},{translate:to}],{duration:ms,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
+function applySwipe(next,axis){
+  if(axis==='x')last[group(next)]=next
+  openLook(axis==='x'?current:next,null,true)
+}
 function trackLook(g,dy){
   const stage=g.n
   if(!g.outgoing){
@@ -375,7 +384,7 @@ function trackLook(g,dy){
   const direction=dy<0?1:-1
   if(direction!==g.direction){
     g.direction=direction
-    g.next=adjacent(direction)
+    g.next=adjacent(direction,g.axis)
     g.preview.innerHTML='<div class="'+g.outgoing.firstChild.className+'">'+model(g.next)+'</div>'
   }
   g.offset=Math.max(-g.span,Math.min(g.span,dy))
@@ -386,13 +395,13 @@ function settleLook(g,commit){
   const {outgoing,preview,direction,span,offset}=g
   let target=preview
   if(commit){
-    openLook(g.next,null,true)
+    applySwipe(g.next,g.axis)
     const stage=room.querySelector('.stage')
     target=document.createElement('div')
     target.className='look-slide'
     target.append(stage.querySelector('.model'))
     stage.append(outgoing,target)
-    const chip=room.querySelector('.chip[aria-pressed=true]')
+    const chip=room.querySelector('[data-a="pick:'+group(g.next)+'"]')
     if(!reduce.matches)chip.animate([{opacity:.5,transform:'translateY('+direction*10+'px)'},{opacity:1,transform:'none'}],{duration:240})
   }
   const keep=commit?target:outgoing,discard=commit?outgoing:target
@@ -462,7 +471,7 @@ function release(e){
     if(g.outgoing){
       trackLook(g,delta)
       settleLook(g,commit)
-    }else if(commit)openLook(adjacent(-Math.sign(delta)),null,true)
+    }else if(commit)applySwipe(adjacent(-Math.sign(delta),axis),axis)
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){

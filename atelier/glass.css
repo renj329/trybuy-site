@@ -138,3 +138,9 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 .dock nav .on{background:transparent}
 .dock nav .selection{position:absolute;inset:0;border-radius:99px;background:#15151516;pointer-events:none;box-shadow:inset 0 1px 1px #ffffff61}
 .dock nav button img{position:relative}
+/* The phone owns the stationary background and corners throughout crossfades. */
+#home,#room:not(.motion){background:transparent}
+@media(min-width:650px){
+  main{--frame-radius:42px;border-radius:var(--frame-radius)}
+  main>section{border-radius:inherit;clip-path:inset(0 round var(--frame-radius))}
+}
