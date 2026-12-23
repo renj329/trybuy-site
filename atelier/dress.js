@@ -19,13 +19,13 @@ function dressEntry(node,i){
  node.classList.add('playing')
  const next=same?base:attachClip(node,i,key)
  if(!same)next.style.opacity='0'
- let raf,started,shown,canvas,done=false
+ let dissolve,raf,started,shown,canvas,done=false
  const began=performance.now()
  const reveal=()=>{
   if(!room.style.opacity)return
   room.style.removeProperty('opacity')
   room.inert=false
-  if(!done&&entryCard?.card.isConnected&&cardTransition(entryCard.card))return
+  if(!done&&entryCard?.card.isConnected&&cardTransition(entryCard.card,false,fn=>{dissolve=fn}))return
   home.classList.remove('behind-room')
   home.inert=false
  }
@@ -34,6 +34,7 @@ function dressEntry(node,i){
   if(done)return
   done=true;cancelAnimationFrame(raf)
   if(finishDress===finish)finishDress=null
+  if(dissolve)finishEntry?.()
   canvas?.remove();reveal()
   if(same)return
   if(ready(next)){
@@ -61,7 +62,7 @@ function dressEntry(node,i){
   }
   if(shown&&now-shown>15000)return finish()
   if(!started){
-   if(now-shown<560||!ready(next))return
+   if(now-shown<440||!ready(next))return
    const dt=Math.abs(base.currentTime/base.duration-next.currentTime/next.duration)
    if(Math.min(dt,1-dt)>.013){
     next.currentTime=base.currentTime/base.duration*next.duration
@@ -69,6 +70,7 @@ function dressEntry(node,i){
    }
    if(reduce.matches)return finish()
    started=now
+   dissolve?.()
    canvas=document.createElement('canvas')
    canvas.className='silk'
    canvas.setAttribute('aria-hidden','true')

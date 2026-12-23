@@ -280,7 +280,7 @@ function garmentLayer(img){
  ctx.putImageData(frame,0,0)
  return layer
 }
-function cardTransition(card,back=false){
+function cardTransition(card,back=false,onFlight){
  const img=card.querySelector('img')
  const box=main.getBoundingClientRect()
  const r=img.getBoundingClientRect()
@@ -303,11 +303,40 @@ function cardTransition(card,back=false){
  }
  const start={transform:'translate3d(0,0,0) scale(1)'}
  const end={transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')'}
- animate(ghost,back?[end,start]:[start,end],back?330:420,0,'cubic-bezier(.24,.72,.24,1)')
  const show=[{opacity:0},{opacity:1}],hide=show.slice().reverse()
- animate(ghost,back?show:hide,back?115:165,back?0:235,'ease-in-out')
- animate(home,back?show:hide,155,back?165:0)
- animate(room,back?hide:show,back?155:145,0,'ease-in-out')
+ if(back){
+   animate(ghost,[end,start],330,0,'cubic-bezier(.24,.72,.24,1)')
+   animate(ghost,show,115,0,'ease-in-out')
+ }else{
+   // Match the garment to the live video's proportions, including short hems.
+   const video=room.querySelector('.try-video').getBoundingClientRect()
+   const id=entryCard.id
+   const short=[10,14,17,20].includes(id)
+   const mini=[1,2,6,9,21,25,28,29].includes(id)
+   const [top,hem]=groupName==='Tops'?[.16,id===3?.36:.415]:
+     groupName==='Bottoms'?[.395,short?.565:.91]:[.17,mini?.56:.85]
+   const x=video.left+video.width/2-r.left-r.width/2
+   const y=video.top+video.height*(top+hem)/2-r.top-r.height/2
+   const longBottom=groupName==='Bottoms'&&!short
+   const fit=Math.min(video.height*(hem-top)/r.height*(longBottom?1.1:1),video.height*(longBottom ? .50:.34)/r.width)
+   const peak=Math.max(1.48,fit*1.07)
+   const peakY=y+(peak*.97-fit)*r.height/2-4
+   const pose=(x,y,w,h=w)=>({transform:'translate3d('+x+'px,'+y+'px,0) scale('+w+','+h+')'})
+   ghost.style.mixBlendMode='normal'
+   animate(ghost,[
+     {...pose(0,0,1),easing:'cubic-bezier(.24,.08,.27,1)'},
+     {...pose(x*.97,peakY,peak,peak*.97),offset:.62,easing:'cubic-bezier(.32,0,.18,1)'},
+     pose(x,y,fit,fit)
+   ],570,0,'linear')
+   animate(ghost,[{opacity:1},{opacity:.87}],180,390)
+   onFlight(()=>{
+     if(finishEntry!==finish)return
+     animate(ghost,[{opacity:.87},{opacity:0}],260,0,'ease-in-out')
+     animations.at(-1).finished.then(finish,finish)
+   })
+ }
+ animate(home,back?show:hide,back?155:210,back?165:0)
+ animate(room,back?hide:show,back?155:260,0,'ease-in-out')
  const finish=()=>{
    if(finishEntry!==finish)return
    finishEntry=null
@@ -328,7 +357,7 @@ function cardTransition(card,back=false){
    }
  }
  finishEntry=finish
- animations[0].finished.then(finish,finish)
+ if(back)animations[0].finished.then(finish,finish)
  return true
 }
 function fromCard(i,card){
