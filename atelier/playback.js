@@ -70,7 +70,7 @@ function browseMotion(axis,dir){
  const s=playback
  const active=s.selection??current
  const tab=group(active)
- const c=axis==='x'?categories[(categories.indexOf(tab)+dir+categories.length)%categories.length]:tab
+ const c=axis==='x'?categories[(categories.indexOf(tab)-dir+categories.length)%categories.length]:tab
  const pair=motionLooks[s.pending??s.index].src.split('-').map(Number)
  const t=pair.length===2?pair[0]:last.Tops??8,b=pair[1]??last.Bottoms??10
  const ids=motionLooks.map(o=>o.src.split('-').map(Number)).filter(([top,bottom])=>

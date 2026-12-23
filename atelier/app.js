@@ -49,8 +49,8 @@ function categoryStep(dir){
   return target(categories[(categories.indexOf(group(current))+dir+categories.length)%categories.length])
 }
 function adjacent(dir,axis='y'){
-  // A rightward gesture advances the rail. Vertical gestures browse the active tab.
-  if(axis==='x')return categoryStep(-dir)
+  // A leftward gesture advances the rail. Vertical gestures browse the active tab.
+  if(axis==='x')return categoryStep(dir)
   const ids=choices(group(current))
   return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
 }
@@ -530,7 +530,7 @@ function release(e){
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
-    const next=categoryStep(Math.sign(dx))
+    const next=categoryStep(-Math.sign(dx))
     if(cam){cam=false;stop()}
     openLook(next,null,true)
     move($('.stage'),-Math.sign(dx)*82+'px 0','0 0',380)
