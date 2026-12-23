@@ -1,4 +1,9 @@
 const motionLooks=["8-10", "3-10", "3-12", "1", "0-7", "0-10", "0-11", "0-12", "0-13", "0-14", "0-15", "0-16", "0-17", "0-18", "0-19", "0-20", "3-7", "3-11", "3-13", "3-14", "3-15", "3-16", "3-17", "3-18", "3-19", "3-20", "4-7", "4-10", "4-11", "4-12", "4-13", "4-14", "4-15", "4-16", "4-17", "4-18", "4-19", "4-20", "5-7", "5-10", "5-11", "5-12", "5-13", "5-14", "5-15", "5-16", "5-17", "5-18", "5-19", "5-20", "8-7", "8-11", "8-12", "8-13", "8-14", "8-15", "8-16", "8-17", "8-18", "8-19", "8-20", "2", "6", "9", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"].map(src=>({src,id:Number(src.split('-')[0])}))
+function markFrame(v){
+ if(v.requestVideoFrameCallback){
+  v.requestVideoFrameCallback(()=>{v.presented=true})
+ }else v.addEventListener('loadeddata',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{v.presented=true})),{once:true})
+}
 function retainMotionPlayers(s){
  s.players.forEach((v,j)=>{
   if(j===s.index||j===s.pending)return
@@ -10,6 +15,7 @@ function loadMotionPlayer(s,i){
  retainMotionPlayers(s)
  const v=document.createElement('video')
  s.players[i]=v
+ markFrame(v)
  v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true
  v.style.opacity=i===s.index?'1':'0'
  room.querySelector('.stage').append(v)
@@ -64,7 +70,7 @@ function syncMotion(){
   return
  }
  other.playbackRate=Math.abs(drift)<.014?1:1+drift
- if(s.pending!=null&&other.readyState>=2&&Math.abs(drift)<.04)showMotion(s.pending)
+ if(s.pending!=null&&other.presented&&other.readyState>=2&&Math.abs(drift)<.04)showMotion(s.pending)
 }
 function showMotion(index){
  const s=playback

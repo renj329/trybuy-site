@@ -185,13 +185,21 @@ function attachClip(node,i,key=videoKey(i)){
  v.className='try-video'
  v.setAttribute('aria-hidden','true')
  node.append(v)
+ markFrame(v)
  const period=169/24
  const phase=()=>((performance.now()-startTime)/1000%period)*v.duration/period
+ let corrected=false
  function align(){
    if(!v.isConnected||v.seeking||v.readyState<2||v.paused)return
    if(startTime===null)startTime=performance.now()
-   const time=phase(),delta=Math.abs(v.currentTime-time)
-   if(Math.min(delta,v.duration-delta)>.09){v.currentTime=time;return}
+   const time=phase()
+   let drift=time-v.currentTime
+   if(Math.abs(drift)>v.duration/2)drift-=Math.sign(drift)*v.duration
+   if(!corrected&&Math.abs(drift)>.14&&!node.classList.contains('playing')){
+    corrected=true;v.currentTime=time;return
+   }
+   const rate=v.duration/period*(Math.abs(drift)<.025?1:1+Math.max(-.1,Math.min(.1,drift)))
+   if(Math.abs(v.playbackRate-rate)>.003)v.playbackRate=rate
    if(!node.classList.contains('dressing'))node.classList.add('playing')
  }
  v.onerror=()=>{node.classList.remove('playing');v.remove()}
@@ -206,7 +214,7 @@ function attachClip(node,i,key=videoKey(i)){
  return v
 }
 
-function fit(i,rect,reuse){finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()
 else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
@@ -331,7 +339,7 @@ function fromCard(i,card){
  if(!cardTransition(card))home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin
@@ -415,53 +423,81 @@ function move(el,from,to,ms=300){
   el.style.translate=to
   if(!reduce.matches)el.animate([{translate:from},{translate:to}],{duration:ms,easing:'cubic-bezier(.2,.75,.2,1)'})
 }
-function trackLook(g,dy){
-  const stage=g.n
-  if(!g.outgoing){
-    g.span=g.axis==='x'?main.clientWidth:stage.clientHeight+58
-    g.position=value=>g.axis==='x'?value+'px 0':'0 '+value+'px'
-    g.outgoing=document.createElement('div')
-    g.outgoing.className='look-slide'
-    g.outgoing.append(stage.querySelector('.model'))
-    g.preview=g.outgoing.cloneNode(false)
-    g.preview.setAttribute('aria-hidden','true')
-    stage.append(g.outgoing,g.preview)
-  }
-  const direction=dy<0?1:-1
-  if(direction!==g.direction){
-    g.direction=direction
-    g.next=adjacent(direction,g.axis)
-    g.preview.innerHTML='<div class="'+g.outgoing.firstChild.className+'">'+model(g.next)+'</div>'
-    attachClip(g.preview.firstChild,g.next)
-  }
-  g.offset=Math.max(-g.span,Math.min(g.span,dy))
-  g.outgoing.style.translate=g.position(g.offset)
-  g.preview.style.translate=g.position(g.offset+direction*g.span)
+// Keep the displayed player attached until the new decoder has submitted a frame.
+let pendingLook=null
+function cancelLook(){
+ if(!pendingLook)return
+ pendingLook.abort()
+ pendingLook=null
 }
-function settleLook(g,commit){
-  const {outgoing,preview,direction,span,offset}=g
-  let target=preview
-  if(commit){
-    openLook(g.next,null,true,preview.querySelector('video')?preview.firstChild:null)
-    const stage=room.querySelector('.stage')
-    target=document.createElement('div')
-    target.className='look-slide'
-    target.append(stage.querySelector('.model'))
-    stage.append(outgoing,target)
-    const chip=room.querySelector('[data-a="pick:'+group(g.next)+'"]')
-    if(!reduce.matches)chip.animate([{opacity:.5,transform:'translateY('+direction*10+'px)'},{opacity:1,transform:'none'}],{duration:240})
+function trackLook(g,delta){
+ const stage=g.n
+ g.offset=18*Math.tanh(delta/130)
+ stage.style.translate=g.axis==='x'?g.offset+'px 0':'0 '+g.offset+'px'
+}
+function swapLook(id){
+ const stage=room.querySelector('.stage')
+ if(!stage||cam)return openLook(id,null,true)
+ finishDress?.()
+ cancelLook()
+ stage.querySelectorAll('[data-retiring]').forEach(el=>el.remove())
+ const old=stage.querySelector('.model')
+ const key=videoKey(id)
+ const previous=current,remembered={...last}
+ current=id;size='M'
+ function refresh(){
+  history.replaceState({},'',lookHash(current))
+  room.querySelector('.actions').innerHTML=actions()
+  updateRail();icons()
+ }
+ refresh()
+ if(old.querySelector('video')?.getAttribute('src')==='looks/'+key+'.mp4'&&old.classList.contains('playing'))return
+ const next=document.createElement('div')
+ next.className='model '+['','upper','lower'][zoom]
+ next.style.opacity='0'
+ next.innerHTML=model(id)
+ stage.append(next)
+ const v=attachClip(next,id)
+ let raf,deadline
+ const task=pendingLook={abort(){clearTimeout(deadline);cancelAnimationFrame(raf);next.remove()}}
+ function valid(){return pendingLook===task&&next.isConnected&&!room.hidden}
+ function reveal(){
+  if(!valid())return
+  clearTimeout(deadline);cancelAnimationFrame(raf)
+  pendingLook=null
+  next.style.removeProperty('opacity')
+  if(reduce.matches){old.remove();return}
+  old.dataset.retiring='true'
+  const fade=next.animate([{opacity:0},{opacity:1}],{duration:130,easing:'ease-out'})
+  fade.finished.then(()=>old.remove(),()=>old.remove())
+ }
+ async function fallback(){
+  if(!valid())return
+  clearTimeout(deadline);cancelAnimationFrame(raf)
+  v?.remove();next.classList.remove('playing')
+  try{
+   await Promise.all([...next.querySelectorAll('img,image')].map(el=>{
+    if(el.tagName==='IMG')return el.decode()
+    const im=new Image();im.src=el.href.baseVal;return im.decode()
+   }))
+   if(valid())raf=requestAnimationFrame(reveal)
+  }catch{
+   if(!valid())return
+   cancelLook();current=previous
+   for(const k of categories)if(k in remembered)last[k]=remembered[k];else delete last[k]
+   refresh();toast('Video unavailable')
   }
-  const keep=commit?target:outgoing,discard=commit?outgoing:target
-  const clean=()=>{
-    discard.remove()
-    if(keep.isConnected)keep.replaceWith(keep.firstChild)
+ }
+ function wait(){
+  if(!valid())return
+  if(!v?.isConnected||v.error)return fallback()
+  if(next.classList.contains('playing')&&v.readyState>=2&&!v.seeking&&!v.paused&&v.presented){
+    reveal();return
   }
-  if(reduce.matches)return clean()
-  const opts={duration:commit?330:205,easing:'cubic-bezier(.2,.78,.22,1)',fill:'forwards'}
-  const slide=(el,from,to)=>el.animate([{translate:g.position(from)},{translate:g.position(to)}],opts)
-  slide(discard,commit?offset:offset+direction*span,(commit?-1:1)*direction*span)
-  slide(keep,commit?offset+direction*span:offset,0).onfinish=clean
-  keep.classList.add('settling')
+  raf=requestAnimationFrame(wait)
+ }
+ deadline=setTimeout(fallback,15000)
+ wait()
 }
 main.addEventListener('click',e=>{
   if(e.target.closest('.stage,.handle,#room .rail')&&performance.now()<ignoreClickUntil)e.stopImmediatePropagation()
@@ -473,12 +509,8 @@ main.addEventListener('pointerdown',e=>{
   finishEntry?.()
   if(n.matches('.stage')){
     finishDress?.()
-    const keep=n.querySelector('.settling')
-    if(keep){
-      keep.getAnimations().forEach(a=>a.cancel())
-      n.replaceChildren(keep.firstChild)
-    }
   }
+  room.querySelectorAll('[data-retiring]').forEach(el=>el.remove())
   drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
   if(!n.matches('.rail'))n.setPointerCapture(e.pointerId)
 })
@@ -513,16 +545,14 @@ function release(e){
     const delta=axis==='x'?dx:dy
     if(cancel||!(Math.abs(delta)>40||Math.abs(delta)>20&&dt<210))return
     if(playback)browseMotion(axis,Math.sign(delta))
-    else openLook(adjacent(-Math.sign(delta),axis),null,true)
+    else swapLook(adjacent(-Math.sign(delta),axis))
     return
   }
   if(!cam){
     const delta=axis==='x'?dx:dy
     const commit=!cancel&&(Math.abs(delta)>(axis==='x'?48:58)||Math.abs(delta)>22&&dt<210)
-    if(g.outgoing){
-      trackLook(g,delta)
-      settleLook(g,commit)
-    }else if(commit)openLook(adjacent(-Math.sign(delta),axis),null,true)
+    if(g.offset!=null)move(n,n.style.translate,'0 0',205)
+    if(commit)swapLook(adjacent(-Math.sign(delta),axis))
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
