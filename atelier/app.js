@@ -320,7 +320,7 @@ function cardTransition(card,back=false){
    const longBottom=groupName==='Bottoms'&&!short
    const fit=Math.min(video.height*(hem-top)/r.height*(longBottom?1.1:1),video.height*(longBottom ? .50:.34)/r.width)
    // Grow once, keeping the collar or waistband aligned as the cutout dissolves.
-   const targetScale=Math.max(1.14,fit)
+   const targetScale=Math.max(1.14,fit)*1.10
    const targetY=y+(targetScale-fit)*r.height/2
    ghost.style.mixBlendMode='normal'
    const target={transform:'translate3d('+x+'px,'+targetY+'px,0) scale('+targetScale+')'}
