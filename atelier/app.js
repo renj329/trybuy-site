@@ -280,7 +280,7 @@ function garmentLayer(img){
  ctx.putImageData(frame,0,0)
  return layer
 }
-function cardTransition(card,back=false,onFlight){
+function cardTransition(card,back=false){
  const img=card.querySelector('img')
  const box=main.getBoundingClientRect()
  const r=img.getBoundingClientRect()
@@ -324,13 +324,9 @@ function cardTransition(card,back=false,onFlight){
    const targetY=y+(targetScale-fit)*r.height/2
    ghost.style.mixBlendMode='normal'
    const target={transform:'translate3d('+x+'px,'+targetY+'px,0) scale('+targetScale+')'}
-   animate(ghost,[start,target],440,0,'cubic-bezier(.24,.08,.22,1)')
-   animate(ghost,[{opacity:1},{opacity:.87}],140,300)
-   onFlight(()=>{
-     if(finishEntry!==finish)return
-     animate(ghost,[{opacity:.87},{opacity:0}],260,0,'ease-in-out')
-     animations.at(-1).finished.then(finish,finish)
-   })
+   // Keep moving through the fade, even when video decoding is delayed.
+   animate(ghost,[start,target],380,0,'cubic-bezier(.23,.1,.28,.91)')
+   animate(ghost,hide,135,245,'ease-in-out')
  }
  animate(home,back?show:hide,back?155:210,back?165:0)
  animate(room,back?hide:show,back?155:260,0,'ease-in-out')
@@ -354,7 +350,7 @@ function cardTransition(card,back=false,onFlight){
    }
  }
  finishEntry=finish
- if(back)animations[0].finished.then(finish,finish)
+ animations[0].finished.then(finish,finish)
  return true
 }
 function fromCard(i,card){
