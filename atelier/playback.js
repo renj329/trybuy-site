@@ -2,7 +2,11 @@ const motionLooks=[
  {id:8,src:'8-10',label:'Everyday Tee',detail:'Tailored Shorts'},
  {id:3,src:'3-10',label:'Marina Polo',detail:'Tailored Shorts'},
  {id:3,src:'3-12',label:'Marina Polo',detail:'Satin Bias Skirt'},
- {id:1,src:'1',label:'Petal Mini',detail:'Blush'}
+ {id:1,src:'1',label:'Petal Mini',detail:'Blush'},
+ {id:0,src:'0-7',label:'Studio Bomber',detail:'Pleated Trouser'},
+ {id:0,src:'0-10',label:'Studio Bomber',detail:'Tailored Shorts'},
+ {id:0,src:'0-11',label:'Studio Bomber',detail:'Flare Jeans'},
+ {id:0,src:'0-12',label:'Studio Bomber',detail:'Satin Bias Skirt'}
 ]
 let playback=null
 function endPlayback(){
@@ -89,6 +93,8 @@ function switchMotion(index){
  const s=playback
  if(index===s.index){s.pending=null;playSelected();return}
  s.pending=index
+ const v=s.players[index]
+ if(v.preload==='none'){v.preload='auto';v.load()}
  playSelected()
  syncMotion()
 }
@@ -101,7 +107,7 @@ function enterMotion(index=0){
  stop();closeSheet();endPlayback()
  zoom=0;cam=false;home.hidden=true;room.hidden=false
  room.classList.add('motion')
- room.innerHTML=`<div class="stage synced">${motionLooks.map(o=>`<video muted playsinline loop preload="auto" src="looks/${o.src}.mp4"></video>`).join('')}</div>
+ room.innerHTML=`<div class="stage synced">${motionLooks.map((o,j)=>`<video muted playsinline loop preload="${j===index?'auto':'none'}" src="looks/${o.src}.mp4"></video>`).join('')}</div>
  <div class=bar>${btn('back','chevron-left','Back')}${btn('playback','pause','Pause')}${btn('still','layout-grid','Open wardrobe')}</div>
  <div class=actions></div><div class=rail></div>`
  const players=[...room.querySelectorAll('video')]

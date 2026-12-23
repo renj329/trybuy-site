@@ -552,7 +552,7 @@ document.onkeydown=e=>{if(e.key==='Escape'){if(!overlay.hidden)closeSheet();else
 if(location.hash==='#bottoms')filter='Bottoms'
 if(location.hash==='#suits')filter='Suits'
 render()
-if(/^#motion-[0-3]$/.test(location.hash))enterMotion(Number(location.hash.slice(-1)))
+if(/^#motion-[0-7]$/.test(location.hash))enterMotion(Number(location.hash.slice(-1)))
 let match=location.hash.match(/^#look-([0-9]+)(?:-([0-9]+))?$/)
 if(match&&products[+match[1]]){
  const other=Number(match[2])
