@@ -162,6 +162,17 @@ function videoKey(i){
  const {Tops,Bottoms,Suits}=outfit(i)
  return Suits!=null?String(Suits):Tops+'-'+Bottoms
 }
+// Buffer the two sample files once so random seeks don't wait on HTTP ranges.
+const clips=new Map()
+function clipSource(key){
+ const url='looks/'+key+'.mp4'
+ if(location.protocol==='file:')return Promise.resolve(url)
+ if(!clips.has(key))clips.set(key,fetch(url).then(r=>{
+   if(!r.ok)throw Error(r.status)
+   return r.blob()
+ }).then(blob=>URL.createObjectURL(blob)).catch(()=>{clips.delete(key);return url}))
+ return clips.get(key)
+}
 function attachClip(node,i){
  const key=videoKey(i)
  if(!availableLooks.has(key)||cam)return
@@ -176,26 +187,29 @@ function attachClip(node,i){
  node.append(v)
  const period=169/24
  const phase=()=>((performance.now()-startTime)/1000%period)*v.duration/period
- function reveal(){
-   if(!v.isConnected||v.seeking||v.readyState<2)return
+ function align(){
+   if(!v.isConnected||v.seeking||v.readyState<2||v.paused)return
+   if(startTime===null)startTime=performance.now()
+   const time=phase(),delta=Math.abs(v.currentTime-time)
+   if(Math.min(delta,v.duration-delta)>.09){v.currentTime=time;return}
    node.classList.add('playing')
  }
  v.onerror=()=>{node.classList.remove('playing');v.remove()}
  v.onloadedmetadata=()=>{
    if(!v.isConnected||!Number.isFinite(v.duration)||!v.duration)return
-   if(startTime===null)startTime=performance.now()
    v.playbackRate=v.duration/period
-   v.currentTime=phase()
-   v.play().then(()=>{
-     if(!v.isConnected)return
-     if(Math.abs(v.currentTime-phase())>.06)v.currentTime=phase()
-     if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(reveal)
-     else reveal()
-   }).catch(()=>{if(v.isConnected)v.controls=true})
+   if(startTime!==null)v.currentTime=phase()
+   v.play().catch(()=>{if(v.isConnected)node.classList.remove('playing')})
  }
- v.onseeked=()=>{if(!v.paused)reveal()}
- v.onplaying=reveal
- v.src='looks/'+key+'.mp4'
+ v.onseeked=v.onplaying=v.ontimeupdate=align
+ clipSource(key).then(url=>{
+   if(!v.isConnected)return
+   v.src=url
+   for(const dir of [-1,1]){
+     const nearby=videoKey(adjacent(dir))
+     if(availableLooks.has(nearby))clipSource(nearby)
+   }
+ })
 }
 
 function fit(i,rect,reuse){finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
