@@ -156,7 +156,7 @@ function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.i
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 // Both product entry points resolve to the same clip and clock.
-const availableLooks=new Set(['8-10'])
+const availableLooks=new Set(['8-10','3-10'])
 let startTime=null
 function videoKey(i){
  const {Tops,Bottoms,Suits}=outfit(i)
@@ -174,7 +174,8 @@ function attachClip(node,i){
  v.className='try-video'
  v.setAttribute('aria-hidden','true')
  node.append(v)
- const phase=()=>((performance.now()-startTime)/1000)%v.duration
+ const period=169/24
+ const phase=()=>((performance.now()-startTime)/1000%period)*v.duration/period
  function reveal(){
    if(!v.isConnected||v.seeking||v.readyState<2)return
    node.classList.add('playing')
@@ -183,6 +184,7 @@ function attachClip(node,i){
  v.onloadedmetadata=()=>{
    if(!v.isConnected||!Number.isFinite(v.duration)||!v.duration)return
    if(startTime===null)startTime=performance.now()
+   v.playbackRate=v.duration/period
    v.currentTime=phase()
    v.play().then(()=>{
      if(!v.isConnected)return
