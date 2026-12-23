@@ -6,7 +6,15 @@ const motionLooks=[
  {id:0,src:'0-7',label:'Studio Bomber',detail:'Pleated Trouser'},
  {id:0,src:'0-10',label:'Studio Bomber',detail:'Tailored Shorts'},
  {id:0,src:'0-11',label:'Studio Bomber',detail:'Flare Jeans'},
- {id:0,src:'0-12',label:'Studio Bomber',detail:'Satin Bias Skirt'}
+ {id:0,src:'0-12',label:'Studio Bomber',detail:'Satin Bias Skirt'},
+ {id:0,src:'0-13',label:'Studio Bomber',detail:'Pleat Trousers'},
+ {id:0,src:'0-14',label:'Studio Bomber',detail:'Wrap Mini'},
+ {id:0,src:'0-15',label:'Studio Bomber',detail:'Wide Jeans'},
+ {id:0,src:'0-16',label:'Studio Bomber',detail:'Pleated Maxi'},
+ {id:0,src:'0-17',label:'Studio Bomber',detail:'Leather Shorts'},
+ {id:0,src:'0-18',label:'Studio Bomber',detail:'Botanical Midi'},
+ {id:0,src:'0-19',label:'Studio Bomber',detail:'Utility Cargo'},
+ {id:0,src:'0-20',label:'Studio Bomber',detail:'Fluted Mini'}
 ]
 let playback=null
 function endPlayback(){
@@ -112,7 +120,7 @@ function enterMotion(index=0){
  <div class=actions></div><div class=rail></div>`
  const players=[...room.querySelectorAll('video')]
  playback={players,index,paused:false,pending:null,timer:setInterval(syncMotion,80)}
- if(index===2)playback.selection=12
+ if(index===2||index>=8)playback.selection=Number(motionLooks[index].src.split('-')[1])
  if(index===3)Object.assign(last,{Tops:8,Bottoms:10})
  showMotion(index)
  for(const v of players){
