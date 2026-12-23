@@ -61,22 +61,32 @@ function dressEntry(node,i){
    reveal()
   }
   if(shown&&now-shown>15000)return finish()
-  if(!started){
-   if(!ready(next))return
-   const dt=Math.abs(base.currentTime/base.duration-next.currentTime/next.duration)
-   if(Math.min(dt,1-dt)>.013){
-    next.currentTime=base.currentTime/base.duration*next.duration
-    return
-   }
-   if(now-shown<260)return
-   if(reduce.matches)return finish()
-   started=now
+  const elapsed=now-shown
+  if(!canvas&&!reduce.matches&&elapsed>=245){
    canvas=document.createElement('canvas')
    canvas.className='silk'
    canvas.setAttribute('aria-hidden','true')
    canvas.width=720;canvas.height=1280
    canvas.style.cssText='position:absolute;pointer-events:none;top:1%;height:96%;width:auto;max-width:none;left:50%;translate:-50% 0'
    node.append(canvas)
+  }
+  if(!started){
+   // Begin the light sweep with the cutout fade, independent of network timing.
+   const lead=.16*Math.sin(Math.max(0,elapsed-245)/175)
+   const progress=elapsed<520?lead:.13+.03*Math.cos((elapsed-520)/155)
+   if(ready(next)){
+    const dt=Math.abs(base.currentTime/base.duration-next.currentTime/next.duration)
+    if(Math.min(dt,1-dt)>.013){
+     next.currentTime=base.currentTime/base.duration*next.duration
+    }else if(elapsed>=245){
+     if(reduce.matches)return finish()
+     started=now-progress*620
+    }
+   }
+   if(!started){
+    if(canvas)draw(canvas.getContext('2d'),null,progress)
+    return
+   }
   }
   const u=Math.min(1,(now-started)/620)
   if(u>=1)return finish()
