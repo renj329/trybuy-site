@@ -332,6 +332,7 @@ function cardTransition(card,back=false){
    animate(ghost,[{translate:'0px 0px'},{translate:x+'px '+targetY+'px'}],280,0,'cubic-bezier(.23,.1,.25,1)')
    animate(ghost,[{scale:'1 1'},{scale:width+' '+height}],350,0,'cubic-bezier(.24,.12,.36,.94)')
    // Finish fading while the garment is still expanding, independent of buffering.
+   scatterFabric(id,'y',-1,150)
    animate(ghost,hide,140,210,'cubic-bezier(.4,0,.4,1)')
  }
  if(back){
@@ -372,7 +373,7 @@ function fromCard(i,card){
  home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){room.querySelector(".swipe-dust")?.remove();warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin
