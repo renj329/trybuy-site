@@ -4,6 +4,7 @@ function stopTrail(settle=false){
  const t=activeTrail
  if(!t)return
  activeTrail=null
+ t.endDust?.(settle)
  t.chip?.cancel()
  t.motion?.cancel()
  if(settle&&t.layer?.isConnected&&performance.now()-t.start>95){
@@ -37,7 +38,7 @@ function beginTrail(id,axis,dir){
  ],{duration:760,iterations:Infinity,easing:'ease-in-out'})
 }
 
-// A committed swipe emits one burst, independent of decoder and tab timing.
+// Orbit while the selected clip buffers. Release from the current position on its first frame.
 function scatterFabric(id,axis,dir){
  const stage=room.querySelector('.stage')
  if(!stage||reduce.matches)return
@@ -62,28 +63,35 @@ function scatterFabric(id,axis,dir){
  halo.addColorStop(0,'#fffefa')
  halo.addColorStop(.28,'#fff0ca99')
  halo.addColorStop(1,'#ffc28600')
- const dots=Array.from({length:90},(_,i)=>{
-  const along=Math.random()-.5,cross=(Math.random()+Math.random()-1)*.6
-  return {along,cross,delay:100*(along+.5)+Math.random()*48,
-   life:245+Math.random()*165,speed:.55+Math.random()*.6,
-   drift:(Math.random()-.5)*.28,r:i%10===0?6+Math.random()*4:1+Math.random()*1.7,
-   glint:i%10===0,angle:Math.random()-.5}
- })
+ const dots=Array.from({length:88},(_,i)=>({
+  lag:i/88,spread:(Math.random()-.5)*(.06+i/560),
+  drift:Math.random()-.5,speed:.45+.7*Math.random(),
+  r:i===0?10:i%13===0?5+Math.random()*3:1+Math.random()*2,
+  glint:i%13===0,angle:Math.random()-.5
+ }))
  const start=performance.now()
+ let release=activeTrail?null:start+100
+ if(activeTrail)activeTrail.endDust=settle=>{
+  if(!settle){layer.remove();return}
+  release=Math.max(start+100,performance.now())
+ }
+ const turn=Math.PI*2
+ const heading=horizontal?(dir>0?0:Math.PI):dir*Math.PI/2
  function draw(now){
   if(!layer.isConnected)return
-  const age=now-start
-  if(age>560||room.hidden||reduce.matches){layer.remove();return}
+  const age=Math.max(0,now-start)
+  const out=release===null?0:Math.max(0,(now-release)/285)
+  if(out>=1||room.hidden||reduce.matches){layer.remove();return}
   ctx.clearRect(0,0,w,h)
+  const spin=(age-out*285)/920+out*.09
+  const spread=1-(1-out)**2
   for(const d of dots){
-   const t=(age-d.delay)/d.life
-   if(t<=0||t>=1)continue
-   const progress=1-(1-t)**2
-   const a=dir*(d.along*.68-.17+progress*.47*d.speed)
-   const b=d.cross*(.8+.42*progress)+d.drift*progress+.09*Math.sin(d.along*5+t*2)
-   const x=w/2+(horizontal?a:b)*width
-   const y=h*top+(.5+(horizontal?b:a))*height
-   const light=Math.sin(Math.PI*t)
+   const theta=heading+turn*(spin-d.lag*.85)
+   const pulse=.5+.5*Math.sin(age*.009+turn*d.lag*5)
+   const radius=.39+d.spread*(.65+pulse)+spread*d.speed*.29
+   const x=w/2+width*(Math.cos(theta)*radius+d.drift*spread*.25)
+   const y=h*top+height*(.5+Math.sin(theta)*radius*.84+d.drift*spread*.32)-.12*(x-w/2)
+   const light=Math.min(1,age/75)*(1-out*out)*(.38+.62*(1-d.lag))*(d.lag===0?1:.54+.46*pulse)
    const alpha=light*Math.min(1,(y/h-.175)*26,(.91-y/h)*20)
    if(alpha<=0)continue
    const r=d.r*size*(.55+.45*light)
@@ -98,7 +106,7 @@ function scatterFabric(id,axis,dir){
    ctx.globalAlpha=alpha
    ctx.fillStyle=d.angle>0?'#fff':'#ffe4af'
    if(d.glint){
-    ctx.rotate(d.angle+dir*t*.52)
+    ctx.rotate(d.angle+spin*turn*.5)
     ctx.scale(r,r)
     ctx.fill(star)
    }else{
