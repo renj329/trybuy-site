@@ -562,6 +562,11 @@ main.addEventListener('pointermove',e=>{
     trackLook(drag,drag.axis==='x'?dx:dy)
   }
 })
+function swipeLook(axis,dir){
+  if(playback)browseMotion(axis,dir)
+  else swapLook(adjacent(-dir,axis),axis,dir)
+  scatterFabric(playback?.selection??current,axis,dir)
+}
 function release(e){
   if(!drag||drag.id!==e.pointerId)return
   const {n,x,y,t,axis}=drag,dx=e.clientX-x,dy=e.clientY-y,dt=performance.now()-t
@@ -580,15 +585,14 @@ function release(e){
   if(playback||n.matches('.rail')){
     const delta=axis==='x'?dx:dy
     if(cancel||!(Math.abs(delta)>40||Math.abs(delta)>20&&dt<210))return
-    if(playback)browseMotion(axis,Math.sign(delta))
-    else swapLook(adjacent(-Math.sign(delta),axis),axis,Math.sign(delta))
+    swipeLook(axis,Math.sign(delta))
     return
   }
   if(!cam){
     const delta=axis==='x'?dx:dy
     const commit=!cancel&&(Math.abs(delta)>(axis==='x'?48:58)||Math.abs(delta)>22&&dt<210)
     if(g.offset!=null)move(n,n.style.translate,'0 0',205)
-    if(commit)swapLook(adjacent(-Math.sign(delta),axis),axis,Math.sign(delta))
+    if(commit)swipeLook(axis,Math.sign(delta))
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
