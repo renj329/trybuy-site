@@ -156,13 +156,13 @@ function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.i
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 // Both product entry points resolve to the same clip and clock.
-const availableLooks=new Set(['8-10','3-10'])
+const availableLooks=new Set(motionLooks.map(o=>o.src))
 let startTime=null
 function videoKey(i){
  const {Tops,Bottoms,Suits}=outfit(i)
  return Suits!=null?String(Suits):Tops+'-'+Bottoms
 }
-// Buffer the two sample files once so random seeks don't wait on HTTP ranges.
+// Buffer the available clips once so random seeks don't wait on HTTP ranges.
 const clips=new Map()
 function clipSource(key){
  const url='looks/'+key+'.mp4'
@@ -513,7 +513,7 @@ function release(e){
     move(a,a.style.translate,'0 0');return
   }
   if(playback&&axis==='y'){
-    if(!cancel&&(Math.abs(dy)>44||Math.abs(dy)>20&&dt<210))switchMotion(1-(playback.pending??playback.index))
+    if(!cancel&&(Math.abs(dy)>44||Math.abs(dy)>20&&dt<210))switchMotion(((playback.pending??playback.index)-Math.sign(dy)+motionLooks.length)%motionLooks.length)
     return
   }
   if(!cam){
@@ -548,7 +548,7 @@ document.onkeydown=e=>{if(e.key==='Escape'){if(!overlay.hidden)closeSheet();else
 if(location.hash==='#bottoms')filter='Bottoms'
 if(location.hash==='#suits')filter='Suits'
 render()
-if(/^#motion-[01]$/.test(location.hash))enterMotion(Number(location.hash.slice(-1)))
+if(/^#motion-[0-3]$/.test(location.hash))enterMotion(Number(location.hash.slice(-1)))
 let match=location.hash.match(/^#look-([0-9]+)(?:-([0-9]+))?$/)
 if(match&&products[+match[1]]){
  const other=Number(match[2])
