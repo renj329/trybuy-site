@@ -174,8 +174,7 @@ new MutationObserver(records=>{
  }
 }).observe(room,{childList:true,subtree:true})
 // Stream only the requested look. The browser handles byte ranges and caching.
-function attachClip(node,i){
- const key=videoKey(i)
+function attachClip(node,i,key=videoKey(i)){
  if(!availableLooks.has(key)||cam)return
  const v=document.createElement('video')
  v.muted=true
@@ -193,7 +192,7 @@ function attachClip(node,i){
    if(startTime===null)startTime=performance.now()
    const time=phase(),delta=Math.abs(v.currentTime-time)
    if(Math.min(delta,v.duration-delta)>.09){v.currentTime=time;return}
-   node.classList.add('playing')
+   if(!node.classList.contains('dressing'))node.classList.add('playing')
  }
  v.onerror=()=>{node.classList.remove('playing');v.remove()}
  v.onloadedmetadata=()=>{
@@ -204,11 +203,13 @@ function attachClip(node,i){
  }
  v.onseeked=v.onplaying=v.ontimeupdate=align
  v.src='looks/'+key+'.mp4'
+ return v
 }
 
-function fit(i,rect,reuse){finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()
+else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
 else if(reuse)room.querySelector('.stage .model').replaceWith(reuse)
 else attachClip(room.querySelector('.stage .model'),i)
 }
@@ -330,7 +331,7 @@ function fromCard(i,card){
  if(!cardTransition(card))home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin
@@ -471,6 +472,7 @@ main.addEventListener('pointerdown',e=>{
   if(!n||!e.isPrimary)return
   finishEntry?.()
   if(n.matches('.stage')){
+    finishDress?.()
     const keep=n.querySelector('.settling')
     if(keep){
       keep.getAnimations().forEach(a=>a.cancel())
