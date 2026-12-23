@@ -469,11 +469,11 @@ function settleLook(g,commit){
   keep.classList.add('settling')
 }
 main.addEventListener('click',e=>{
-  if(e.target.closest('.stage,.handle')&&performance.now()<ignoreClickUntil)e.stopImmediatePropagation()
+  if(e.target.closest('.stage,.handle,#room .rail')&&performance.now()<ignoreClickUntil)e.stopImmediatePropagation()
 },true)
 let ignoreClickUntil=0
 main.addEventListener('pointerdown',e=>{
-  const n=e.target.closest('.stage,.handle,.photo')
+  const n=e.target.closest('.stage,.handle,.photo,#room .rail')
   if(!n||!e.isPrimary)return
   finishEntry?.()
   if(n.matches('.stage')){
@@ -484,7 +484,7 @@ main.addEventListener('pointerdown',e=>{
     }
   }
   drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
-  n.setPointerCapture(e.pointerId)
+  if(!n.matches('.rail'))n.setPointerCapture(e.pointerId)
 })
 main.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return
@@ -492,6 +492,7 @@ main.addEventListener('pointermove',e=>{
   if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>6)drag.axis=n.matches('.handle')||Math.abs(dx)<Math.abs(dy)?'y':'x'
   if(!drag.axis)return
   if(n.matches('.handle'))n.closest('article').style.translate='0 '+Math.max(0,dy)+'px'
+  else if(n.matches('.rail')){n.setPointerCapture(e.pointerId);return}
   else if(playback)return
   else if(!cam&&!reduce.matches){
     trackLook(drag,drag.axis==='x'?dx:dy)
@@ -512,8 +513,11 @@ function release(e){
     if(!cancel&&(dy>76||dy>24&&dt<230)){dismiss();return}
     move(a,a.style.translate,'0 0');return
   }
-  if(playback&&axis==='y'){
-    if(!cancel&&(Math.abs(dy)>44||Math.abs(dy)>20&&dt<210))switchMotion(((playback.pending??playback.index)-Math.sign(dy)+motionLooks.length)%motionLooks.length)
+  if(playback||n.matches('.rail')){
+    const delta=axis==='x'?dx:dy
+    if(cancel||!(Math.abs(delta)>40||Math.abs(delta)>20&&dt<210))return
+    if(playback)browseMotion(axis,Math.sign(delta))
+    else openLook(adjacent(-Math.sign(delta),axis),null,true)
     return
   }
   if(!cam){

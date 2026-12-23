@@ -55,16 +55,35 @@ function showMotion(index){
   if(j===index)v.playbackRate=1
   else v.pause()
  })
- current=motionLooks[index].id
+ current=s.selection??motionLooks[index].id
+ s.selection=null
  size='M'
  const [top,bottom]=motionLooks[index].src.split('-').map(Number)
  if(bottom!=null)Object.assign(last,{Tops:top,Bottoms:bottom})
  else last.Suits=current
  history.replaceState({},'','#motion-'+index)
  room.querySelector('.actions').innerHTML=actions()
- room.querySelectorAll('.chip').forEach((el,j)=>el.setAttribute('aria-pressed',j===index))
- room.querySelector('.chip[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center',behavior:reduce.matches?'instant':'smooth'})
+ updateRail()
  icons()
+}
+function browseMotion(axis,dir){
+ const s=playback
+ const active=s.selection??current
+ const tab=group(active)
+ const c=axis==='x'?categories[(categories.indexOf(tab)+dir+categories.length)%categories.length]:tab
+ const pair=motionLooks[s.pending??s.index].src.split('-').map(Number)
+ const t=pair.length===2?pair[0]:last.Tops??8,b=pair[1]??last.Bottoms??10
+ const ids=motionLooks.map(o=>o.src.split('-').map(Number)).filter(([top,bottom])=>
+   c==='Suits'?bottom==null:bottom!=null&&(c==='Tops'?bottom===b:top===t)
+ ).map(parts=>parts[c==='Bottoms'?1:0])
+ if(axis==='y'&&ids.length<=1){openLook(adjacent(-dir),null,true);return}
+ const id=axis==='x'?(c==='Suits'?1:c==='Tops'?t:b):ids[(ids.indexOf(active)-dir+ids.length)%ids.length]
+ const key=c==='Suits'?String(id):c==='Tops'?id+'-'+b:t+'-'+id
+ const index=motionLooks.findIndex(o=>o.src===key)
+ if(index<0){openLook(id,null,true);return}
+ s.selection=id
+ if(index===s.index){showMotion(index);return}
+ switchMotion(index)
 }
 function switchMotion(index){
  const s=playback
@@ -84,9 +103,11 @@ function enterMotion(index=0){
  room.classList.add('motion')
  room.innerHTML=`<div class="stage synced">${motionLooks.map(o=>`<video muted playsinline loop preload="auto" src="looks/${o.src}.mp4"></video>`).join('')}</div>
  <div class=bar>${btn('back','chevron-left','Back')}${btn('playback','pause','Pause')}${btn('still','layout-grid','Open wardrobe')}</div>
- <div class=actions></div><div class=rail>${motionLooks.map((o,j)=>`<button class=chip data-a="switch:${j}">${img(products[o.src==='3-12'?12:o.id][1])}<span>${o.label}<small>${o.detail}</small></span></button>`).join('')}</div>`
+ <div class=actions></div><div class=rail></div>`
  const players=[...room.querySelectorAll('video')]
  playback={players,index,paused:false,pending:null,timer:setInterval(syncMotion,80)}
+ if(index===2)playback.selection=12
+ if(index===3)Object.assign(last,{Tops:8,Bottoms:10})
  showMotion(index)
  for(const v of players){
   v.addEventListener('error',()=>{
