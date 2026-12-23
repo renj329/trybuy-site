@@ -23,7 +23,7 @@ function loadMotionPlayer(s,i){
  v.onerror=()=>{
   if(playback!==s||s.players[i]!==v)return
   if(s.index===i)openLook(current)
-  else {s.pending=null;s.selection=null;retainMotionPlayers(s)}
+  else {stopTrail();s.pending=null;s.selection=null;retainMotionPlayers(s)}
   toast('Video unavailable')
  }
  v.src='looks/'+motionLooks[i].src+'.mp4'
@@ -32,6 +32,8 @@ function loadMotionPlayer(s,i){
 let playback=null
 function endPlayback(){
  if(!playback)return
+ stopTrail()
+ clearTimeout(playback.deadline)
  clearInterval(playback.timer)
  playback.players.forEach(v=>v.pause())
  playback=null
@@ -73,7 +75,9 @@ function syncMotion(){
  if(s.pending!=null&&other.presented&&other.readyState>=2&&Math.abs(drift)<.04)showMotion(s.pending)
 }
 function showMotion(index){
+ stopTrail(true)
  const s=playback
+ clearTimeout(s.deadline)
  s.pending=null
  s.index=index
  retainMotionPlayers(s)
@@ -110,12 +114,22 @@ function browseMotion(axis,dir){
  if(index<0){openLook(id,null,true);return}
  s.selection=id
  if(index===s.index){showMotion(index);return}
+ beginTrail(id,axis,dir)
  switchMotion(index)
 }
 function switchMotion(index){
  const s=playback
  if(index===s.index){s.pending=null;playSelected();return}
  s.pending=index
+ clearTimeout(s.deadline)
+ s.deadline=setTimeout(()=>{
+  if(playback!==s||s.pending!==index)return
+  stopTrail()
+  s.pending=null
+  s.selection=null
+  retainMotionPlayers(s)
+  toast('Video unavailable')
+ },15000)
  loadMotionPlayer(s,index)
  playSelected()
  syncMotion()

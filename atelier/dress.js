@@ -22,9 +22,11 @@ function dressEntry(node,i){
  let raf,started,shown,canvas,done=false
  const began=performance.now()
  const reveal=()=>{
-  home.classList.remove('behind-room')
+  if(!room.style.opacity)return
   room.style.removeProperty('opacity')
   room.inert=false
+  if(!done&&entryCard?.card.isConnected&&cardTransition(entryCard.card))return
+  home.classList.remove('behind-room')
   home.inert=false
  }
  function ready(v){return v.isConnected&&!v.paused&&!v.seeking&&v.readyState>=2&&v.presented}

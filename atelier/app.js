@@ -305,9 +305,9 @@ function cardTransition(card,back=false){
  const end={transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')'}
  animate(ghost,back?[end,start]:[start,end],back?330:420,0,'cubic-bezier(.24,.72,.24,1)')
  const show=[{opacity:0},{opacity:1}],hide=show.slice().reverse()
- animate(ghost,back?show:hide,back?115:165,back?0:190,'ease-in-out')
+ animate(ghost,back?show:hide,back?115:165,back?0:235,'ease-in-out')
  animate(home,back?show:hide,155,back?165:0)
- animate(room,back?hide:show,back?155:245,back?0:80,'ease-in-out')
+ animate(room,back?hide:show,back?155:145,0,'ease-in-out')
  const finish=()=>{
    if(finishEntry!==finish)return
    finishEntry=null
@@ -427,6 +427,7 @@ function move(el,from,to,ms=300){
 // Keep the displayed player attached until the new decoder has submitted a frame.
 let pendingLook=null
 function cancelLook(){
+ stopTrail()
  if(!pendingLook)return
  pendingLook.abort()
  pendingLook=null
@@ -436,7 +437,7 @@ function trackLook(g,delta){
  g.offset=18*Math.tanh(delta/130)
  stage.style.translate=g.axis==='x'?g.offset+'px 0':'0 '+g.offset+'px'
 }
-function swapLook(id){
+function swapLook(id,axis,dir){
  const stage=room.querySelector('.stage')
  if(!stage||cam)return openLook(id,null,true)
  finishDress?.()
@@ -460,12 +461,14 @@ function swapLook(id){
  stage.append(next)
  const v=attachClip(next,id)
  let raf,deadline
+ beginTrail(id,axis,dir)
  const task=pendingLook={abort(){clearTimeout(deadline);cancelAnimationFrame(raf);next.remove()}}
  function valid(){return pendingLook===task&&next.isConnected&&!room.hidden}
  function reveal(){
   if(!valid())return
   clearTimeout(deadline);cancelAnimationFrame(raf)
   pendingLook=null
+  stopTrail(true)
   next.style.removeProperty('opacity')
   if(reduce.matches){old.remove();return}
   old.dataset.retiring='true'
@@ -546,14 +549,14 @@ function release(e){
     const delta=axis==='x'?dx:dy
     if(cancel||!(Math.abs(delta)>40||Math.abs(delta)>20&&dt<210))return
     if(playback)browseMotion(axis,Math.sign(delta))
-    else swapLook(adjacent(-Math.sign(delta),axis))
+    else swapLook(adjacent(-Math.sign(delta),axis),axis,Math.sign(delta))
     return
   }
   if(!cam){
     const delta=axis==='x'?dx:dy
     const commit=!cancel&&(Math.abs(delta)>(axis==='x'?48:58)||Math.abs(delta)>22&&dt<210)
     if(g.offset!=null)move(n,n.style.translate,'0 0',205)
-    if(commit)swapLook(adjacent(-Math.sign(delta),axis))
+    if(commit)swapLook(adjacent(-Math.sign(delta),axis),axis,Math.sign(delta))
     return
   }
   if(!cancel&&axis==='x'&&(Math.abs(dx)>48||Math.abs(dx)>20&&dt<200)){
