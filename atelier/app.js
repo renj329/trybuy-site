@@ -174,9 +174,9 @@ new MutationObserver(records=>{
  }
 }).observe(room,{childList:true,subtree:true})
 // Stream only the requested look. The browser handles byte ranges and caching.
-function attachClip(node,i,key=videoKey(i)){
+function attachClip(node,i,key=videoKey(i),prepared=null){
  if(!availableLooks.has(key)||cam)return
- const v=document.createElement('video')
+ const v=prepared||document.createElement('video')
  v.muted=true
  v.defaultMuted=true
  v.playsInline=true
@@ -210,7 +210,8 @@ function attachClip(node,i,key=videoKey(i)){
    v.play().catch(()=>{if(v.isConnected)node.classList.remove('playing')})
  }
  v.onseeked=v.onplaying=v.ontimeupdate=align
- v.src='looks/'+key+'.mp4'
+ if(!prepared)v.src='looks/'+key+'.mp4'
+ else if(v.readyState>=1)v.onloadedmetadata()
  return v
 }
 
@@ -330,6 +331,8 @@ function cardTransition(card,back=false){
    ghost.style.transformOrigin='50% 0'
    animate(ghost,[{translate:'0px 0px'},{translate:x+'px '+targetY+'px'}],280,0,'cubic-bezier(.23,.1,.25,1)')
    animate(ghost,[{scale:'1 1'},{scale:width+' '+height}],350,0,'cubic-bezier(.24,.12,.36,.94)')
+   // Finish fading while the garment is still expanding, independent of buffering.
+   animate(ghost,hide,140,210,'cubic-bezier(.4,0,.4,1)')
  }
  if(back){
    animate(home,show,155,165)
@@ -355,12 +358,8 @@ function cardTransition(card,back=false){
    }
  }
  finishEntry=finish
- if(back)animations[0].finished.then(finish,finish)
- else finish.reveal=()=>{
-   // The new video is already visible underneath before any fabric fades.
-   animate(ghost,hide,58,0,'ease-out')
-   animations.at(-1).finished.then(finish,finish)
- }
+ const exit=back?animations[0]:animations.at(-1)
+ exit.finished.then(finish,finish)
  return true
 }
 function fromCard(i,card){
