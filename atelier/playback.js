@@ -1,21 +1,28 @@
-const motionLooks=[
- {id:8,src:'8-10',label:'Everyday Tee',detail:'Tailored Shorts'},
- {id:3,src:'3-10',label:'Marina Polo',detail:'Tailored Shorts'},
- {id:3,src:'3-12',label:'Marina Polo',detail:'Satin Bias Skirt'},
- {id:1,src:'1',label:'Petal Mini',detail:'Blush'},
- {id:0,src:'0-7',label:'Studio Bomber',detail:'Pleated Trouser'},
- {id:0,src:'0-10',label:'Studio Bomber',detail:'Tailored Shorts'},
- {id:0,src:'0-11',label:'Studio Bomber',detail:'Flare Jeans'},
- {id:0,src:'0-12',label:'Studio Bomber',detail:'Satin Bias Skirt'},
- {id:0,src:'0-13',label:'Studio Bomber',detail:'Pleat Trousers'},
- {id:0,src:'0-14',label:'Studio Bomber',detail:'Wrap Mini'},
- {id:0,src:'0-15',label:'Studio Bomber',detail:'Wide Jeans'},
- {id:0,src:'0-16',label:'Studio Bomber',detail:'Pleated Maxi'},
- {id:0,src:'0-17',label:'Studio Bomber',detail:'Leather Shorts'},
- {id:0,src:'0-18',label:'Studio Bomber',detail:'Botanical Midi'},
- {id:0,src:'0-19',label:'Studio Bomber',detail:'Utility Cargo'},
- {id:0,src:'0-20',label:'Studio Bomber',detail:'Fluted Mini'}
-]
+const motionLooks=["8-10", "3-10", "3-12", "1", "0-7", "0-10", "0-11", "0-12", "0-13", "0-14", "0-15", "0-16", "0-17", "0-18", "0-19", "0-20", "3-7", "3-11", "3-13", "3-14", "3-15", "3-16", "3-17", "3-18", "3-19", "3-20", "4-7", "4-10", "4-11", "4-12", "4-13", "4-14", "4-15", "4-16", "4-17", "4-18", "4-19", "4-20", "5-7", "5-10", "5-11", "5-12", "5-13", "5-14", "5-15", "5-16", "5-17", "5-18", "5-19", "5-20", "8-7", "8-11", "8-12", "8-13", "8-14", "8-15", "8-16", "8-17", "8-18", "8-19", "8-20", "2", "6", "9", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"].map(src=>({src,id:Number(src.split('-')[0])}))
+function retainMotionPlayers(s){
+ s.players.forEach((v,j)=>{
+  if(j===s.index||j===s.pending)return
+  delete s.players[j]
+  v.pause();v.removeAttribute('src');v.load();v.remove()
+ })
+}
+function loadMotionPlayer(s,i){
+ retainMotionPlayers(s)
+ const v=document.createElement('video')
+ s.players[i]=v
+ v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true
+ v.style.opacity=i===s.index?'1':'0'
+ room.querySelector('.stage').append(v)
+ v.onseeked=()=>{if(playback===s&&s.players[i]===v)syncMotion()}
+ v.onerror=()=>{
+  if(playback!==s||s.players[i]!==v)return
+  if(s.index===i)openLook(current)
+  else {s.pending=null;s.selection=null;retainMotionPlayers(s)}
+  toast('Video unavailable')
+ }
+ v.src='looks/'+motionLooks[i].src+'.mp4'
+ v.preload='auto'
+}
 let playback=null
 function endPlayback(){
  if(!playback)return
@@ -27,6 +34,7 @@ function endPlayback(){
 function playSelected(){
  if(!playback||document.hidden||playback.paused)return
  for(const v of playback.players){
+  if(!v)continue
   if(v!==playback.players[playback.index]&&v!==playback.players[playback.pending]){v.pause();continue}
   v.muted=true
   if(v.paused)v.play().catch(()=>{if(playback?.players[playback.index]===v&&v.paused)pauseMotion(true)})
@@ -62,6 +70,7 @@ function showMotion(index){
  const s=playback
  s.pending=null
  s.index=index
+ retainMotionPlayers(s)
  s.players.forEach((v,j)=>{
   v.style.opacity=j===index?'1':'0'
   if(j===index)v.playbackRate=1
@@ -89,7 +98,7 @@ function browseMotion(axis,dir){
    c==='Suits'?bottom==null:bottom!=null&&(c==='Tops'?bottom===b:top===t)
  ).map(parts=>parts[c==='Bottoms'?1:0])
  if(axis==='y'&&ids.length<=1){openLook(adjacent(-dir),null,true);return}
- const id=axis==='x'?(c==='Suits'?1:c==='Tops'?t:b):ids[(ids.indexOf(active)-dir+ids.length)%ids.length]
+ const id=axis==='x'?(c==='Suits'?(last.Suits??1):c==='Tops'?t:b):ids[(ids.indexOf(active)-dir+ids.length)%ids.length]
  const key=c==='Suits'?String(id):c==='Tops'?id+'-'+b:t+'-'+id
  const index=motionLooks.findIndex(o=>o.src===key)
  if(index<0){openLook(id,null,true);return}
@@ -101,8 +110,7 @@ function switchMotion(index){
  const s=playback
  if(index===s.index){s.pending=null;playSelected();return}
  s.pending=index
- const v=s.players[index]
- if(v.preload==='none'){v.preload='auto';v.load()}
+ loadMotionPlayer(s,index)
  playSelected()
  syncMotion()
 }
@@ -115,24 +123,15 @@ function enterMotion(index=0){
  stop();closeSheet();endPlayback()
  zoom=0;cam=false;home.hidden=true;room.hidden=false
  room.classList.add('motion')
- room.innerHTML=`<div class="stage synced">${motionLooks.map((o,j)=>`<video muted playsinline loop preload="${j===index?'auto':'none'}" src="looks/${o.src}.mp4"></video>`).join('')}</div>
+ room.innerHTML=`<div class="stage synced"></div>
  <div class=bar>${btn('back','chevron-left','Back')}${btn('playback','pause','Pause')}${btn('still','layout-grid','Open wardrobe')}</div>
  <div class=actions></div><div class=rail></div>`
- const players=[...room.querySelectorAll('video')]
- playback={players,index,paused:false,pending:null,timer:setInterval(syncMotion,80)}
- if(index===2||index>=8)playback.selection=Number(motionLooks[index].src.split('-')[1])
- if(index===3)Object.assign(last,{Tops:8,Bottoms:10})
+ playback={players:[],index,paused:false,pending:null,timer:setInterval(syncMotion,80)}
+ const pair=motionLooks[index].src.split('-').map(Number)
+ if(pair.length===2&&(index===2||index>=8))playback.selection=pair[1]
+ if(pair.length===1)Object.assign(last,{Tops:last.Tops??8,Bottoms:last.Bottoms??10})
+ loadMotionPlayer(playback,index)
  showMotion(index)
- for(const v of players){
-  v.addEventListener('error',()=>{
-   if(playback?.players!==players)return
-   if(v===players[playback.index])openLook(current)
-   else if(v===players[playback.pending])playback.pending=null
-   else return
-   toast('Video unavailable')
-  })
-  v.addEventListener('seeked',()=>{if(playback?.players===players)syncMotion()})
- }
  playSelected()
 }
 document.addEventListener('visibilitychange',()=>{

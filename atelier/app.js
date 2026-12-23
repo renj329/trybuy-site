@@ -162,17 +162,18 @@ function videoKey(i){
  const {Tops,Bottoms,Suits}=outfit(i)
  return Suits!=null?String(Suits):Tops+'-'+Bottoms
 }
-// Buffer the available clips once so random seeks don't wait on HTTP ranges.
-const clips=new Map()
-function clipSource(key){
- const url='looks/'+key+'.mp4'
- if(location.protocol==='file:')return Promise.resolve(url)
- if(!clips.has(key))clips.set(key,fetch(url).then(r=>{
-   if(!r.ok)throw Error(r.status)
-   return r.blob()
- }).then(blob=>URL.createObjectURL(blob)).catch(()=>{clips.delete(key);return url}))
- return clips.get(key)
-}
+// Release detached decoders after swipe animations or page changes.
+new MutationObserver(records=>{
+ for(const record of records)for(const el of record.removedNodes){
+  if(el.nodeType!==1||el.isConnected)continue
+  for(const v of el.matches('video')?[el]:el.querySelectorAll('video[src]')){
+   if(v.isConnected||!v.hasAttribute('src'))continue
+   v.onerror=v.onloadedmetadata=v.onseeked=v.onplaying=v.ontimeupdate=null
+   v.pause();v.removeAttribute('src');v.load()
+  }
+ }
+}).observe(room,{childList:true,subtree:true})
+// Stream only the requested look. The browser handles byte ranges and caching.
 function attachClip(node,i){
  const key=videoKey(i)
  if(!availableLooks.has(key)||cam)return
@@ -202,14 +203,7 @@ function attachClip(node,i){
    v.play().catch(()=>{if(v.isConnected)node.classList.remove('playing')})
  }
  v.onseeked=v.onplaying=v.ontimeupdate=align
- clipSource(key).then(url=>{
-   if(!v.isConnected)return
-   v.src=url
-   for(const dir of [-1,1]){
-     const nearby=videoKey(adjacent(dir))
-     if(availableLooks.has(nearby))clipSource(nearby)
-   }
- })
+ v.src='looks/'+key+'.mp4'
 }
 
 function fit(i,rect,reuse){finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
