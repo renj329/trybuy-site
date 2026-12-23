@@ -18,9 +18,9 @@ function beginTrail(id,axis,dir){
  const tab=group(id)
  const chip=room.querySelector('[data-a="pick:'+tab+'"]')
  const t=activeTrail={start:performance.now()}
- if(chip)t.chip=chip.animate(reduce.matches?[{outline:'2px solid #c0aa8d'},{outline:'2px solid #c0aa8d'}]:[
-  {boxShadow:'inset 0 0 0 1px white,0 3px 18px #916c4214'},
-  {boxShadow:'inset 0 0 0 1.5px #fff,0 2px 22px #ca995562,inset 0 0 16px #ffdaa648'}
+ if(chip)t.chip=chip.animate(reduce.matches?[{outline:'2px solid #9699a4'},{outline:'2px solid #9699a4'}]:[
+  {boxShadow:'inset 0 0 0 1px white,0 3px 18px #24253614'},
+  {boxShadow:'inset 0 0 0 1.5px #fff,0 2px 22px #9095a852,inset 0 0 16px #ffffff86'}
  ],{duration:560,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})
  if(reduce.matches)return
  const c=t.layer=document.createElement('canvas')
@@ -32,41 +32,41 @@ function beginTrail(id,axis,dir){
  stage.append(c)
  const ctx=c.getContext('2d')
  ctx.scale(dpr,dpr)
- const [lo,hi]=tab==='Tops'?[.225,.435]:tab==='Bottoms'?[.41,.815]:[.235,.79]
- const sign=axis==='x'?dir:1,scale=Math.min(w/390,h/700)
- const star=new Path2D('M0 -1 Q.06 -.08 .73 0 Q.06 .08 0 1 Q-.06 .08 -.73 0 Q-.06 -.08 0 -1')
+
  function draw(now){
   if(activeTrail!==t)return
   if(!stage.isConnected||room.hidden){stopTrail();return}
-  const ms=now-t.start
   t.frame=requestAnimationFrame(draw)
-  if(ms<85)return
-  const time=(ms-85)/1000
-  const strength=Math.min(1,time/.145)
+  const ms=now-t.start-85
+  if(ms<0)return
   ctx.clearRect(0,0,w,h)
-  const y0=h*((lo+hi)/2+(hi-lo)*.42*Math.sin(time*3.7)*(axis==='y'?dir:1))
-  const radius=scale*(126+10*Math.sin(time*5))
-  const point=(x,k)=>[w/2+x*radius*sign,y0+scale*(31*Math.sin(2.9*x+time*5.2)+x*19+k*(5+7*Math.cos(x*3-time*4)))]
-  const grad=ctx.createLinearGradient(w/2-radius,0,w/2+radius,0)
-  for(const [x,color] of [[0,'#ffcb8200'],[.18,'#ffdbab'],[.42,'#fffffa'],[.68,'#fff5e4'],[.86,'#f6cca1'],[1,'#ffdcad00']])grad.addColorStop(x,color)
-  ctx.strokeStyle=grad
-  for(const [k,width,alpha] of [[0,18,.09],[0,6,.24],[0,1.6,.98],[1,.85,.82],[-1,.6,.63]]){
-   ctx.beginPath()
-   for(let j=0;j<=64;j++)ctx.lineTo(...point(j/32-1,k))
-   ctx.globalAlpha=strength*alpha;ctx.lineWidth=scale*width
-   ctx.shadowColor='#ffc277';ctx.shadowBlur=width===1.6?10:0;ctx.stroke()
-  }
-  for(let i=0;i<53;i++){
-   const p=(i*.618034+time*(.57+(i%4)*.09))%1
-   const [x,y]=point(2*p-1,0)
-   const pulse=Math.sin(Math.PI*p)*(.55+.45*Math.sin(i*41+time*9))
-   const r=scale*(i%9===0?3+6*pulse:.65+1.1*pulse)
-   ctx.save();ctx.translate(x,y+scale*Math.sin(i*31)*(6+39*p));ctx.scale(r,r)
-   ctx.fillStyle=i%2?'#fff':'#ffe2ac';ctx.globalAlpha=strength*pulse
-   if(i%9===0){ctx.shadowColor='#ffb870';ctx.shadowBlur=9;ctx.fill(star)}
-   else{ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill()}
-   ctx.restore()
-  }
+  ctx.save()
+  ctx.translate(w/2,h*.01)
+  ctx.scale(h*.96/1280,h*.96/1280)
+  ctx.translate(-360,0)
+  satinSweep(ctx,tab,(ms%1250)/1250,axis,dir)
+  ctx.restore()
  }
  t.frame=requestAnimationFrame(draw)
+}
+
+// A single soft reflection over the garment, feathered away from the face and UI.
+function satinSweep(ctx,tab,phase,axis='x',dir=1){
+ const [y,height]=tab==='Tops'?[395,275]:tab==='Bottoms'?[805,410]:[625,490]
+ ctx.save()
+ ctx.translate(360,y)
+ ctx.scale(255,height)
+ ctx.rotate(axis==='x'?-.38:1.25)
+ const t=dir*(phase*2.9-1.45)
+ ctx.translate(t,0)
+ ctx.scale(.32,1)
+ const g=ctx.createRadialGradient(0,0,0,0,0,1)
+ g.addColorStop(0,'#fffdf678')
+ g.addColorStop(.24,'#fffcf436')
+ g.addColorStop(.65,'#e1eaff14')
+ g.addColorStop(1,'#eef3ff00')
+ ctx.fillStyle=g
+ ctx.globalAlpha=Math.sin(Math.PI*phase)
+ ctx.fillRect(-1,-1,2,2)
+ ctx.restore()
 }
