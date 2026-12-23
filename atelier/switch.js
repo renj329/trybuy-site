@@ -44,29 +44,42 @@ function beginTrail(id,axis,dir){
   ctx.translate(w/2,h*.01)
   ctx.scale(h*.96/1280,h*.96/1280)
   ctx.translate(-360,0)
-  satinSweep(ctx,tab,(ms%1250)/1250,axis,dir)
+  satinSweep(ctx,tab,(ms%940)/940,axis,dir)
   ctx.restore()
  }
  t.frame=requestAnimationFrame(draw)
 }
 
-// A single soft reflection over the garment, feathered away from the face and UI.
+
+// A curved satin highlight with a pearly core and cooler trailing edge.
 function satinSweep(ctx,tab,phase,axis='x',dir=1){
- const [y,height]=tab==='Tops'?[395,275]:tab==='Bottoms'?[805,410]:[625,490]
+ const [y,height]=tab==='Tops'?[405,238]:tab==='Bottoms'?[820,379]:[635,429]
  ctx.save()
  ctx.translate(360,y)
- ctx.scale(255,height)
- ctx.rotate(axis==='x'?-.38:1.25)
- const t=dir*(phase*2.9-1.45)
+ ctx.scale(235,height)
+ ctx.rotate(axis==='x'?.46:1.26)
+ ctx.scale(dir,1)
+ const t=phase*2.68-1.34
  ctx.translate(t,0)
- ctx.scale(.32,1)
- const g=ctx.createRadialGradient(0,0,0,0,0,1)
- g.addColorStop(0,'#fffdf678')
- g.addColorStop(.24,'#fffcf436')
- g.addColorStop(.65,'#e1eaff14')
- g.addColorStop(1,'#eef3ff00')
- ctx.fillStyle=g
- ctx.globalAlpha=Math.sin(Math.PI*phase)
- ctx.fillRect(-1,-1,2,2)
+ ctx.globalAlpha=Math.min(1,Math.sin(Math.PI*phase)*1.45)
+ const sheen=ctx.createLinearGradient(0,-1,0,1)
+ for(const [p,c] of [[0,'#e7f3ff00'],[.22,'#d2e7ff99'],[.48,'#fffefa'],[.7,'#ffe8d9ce'],[1,'#fff1ef00']])sheen.addColorStop(p,c)
+ ctx.strokeStyle=sheen
+ const peak=ctx.globalAlpha
+ const bend=.22*Math.cos(phase*Math.PI)
+ function stroke(offset,width,alpha){
+  ctx.globalAlpha=peak*alpha
+  ctx.lineWidth=width
+  ctx.beginPath()
+  ctx.moveTo(offset-.13,-1)
+  ctx.bezierCurveTo(offset+.42+bend,-.3,offset-.4+bend,.25,offset+.14,1)
+  ctx.stroke()
+ }
+ for(let j=24;j>=1;j--){
+  const f=j/24
+  stroke(-.08*f*f,.74*f*f+.014,.145*(1-f)+.006)
+ }
+ stroke(0,.015,.56)
+ stroke(-.17,.014,.25)
  ctx.restore()
 }

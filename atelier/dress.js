@@ -83,15 +83,12 @@ function dressEntry(node,i){
    }
   }
   if(!canvas)return
-  const ms=elapsed-245
-  const phase=ms<490?ms/490:((ms-490)%1150)/1150
+  // Build the reflection before the cut and release it across the new outfit.
+  const lead=t=>.38*Math.min(1,(t-245)/90)+.1*Math.sin(Math.max(0,t-335)/175)
+  const phase=started ? lead(started-shown)+(now-started)/620 : lead(elapsed)
+  if(phase>=1)return finish()
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,720,1280)
-  if(started&&ms>=490){
-   const fade=Math.max(0,1-(now-started)/140)
-   if(!fade||ms<510)return finish()
-   canvas.style.opacity=fade
-  }
   satinSweep(ctx,category,phase)
  }
  // Expose the decoded frame at t=0 before the playback clock advances.
