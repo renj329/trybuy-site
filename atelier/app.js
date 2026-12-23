@@ -319,15 +319,17 @@ function cardTransition(card,back=false){
    const y=video.top+video.height*(top+hem)/2-r.top-r.height/2
    const longBottom=groupName==='Bottoms'&&!short
    const fit=Math.min(video.height*(hem-top)/r.height*(longBottom?1.1:1),video.height*(longBottom ? .50:.34)/r.width)
-   // Grow once, keeping the collar or waistband aligned as the cutout dissolves.
-   const targetScale=Math.max(1.14,fit)*1.10
-   const targetY=y+(targetScale-fit)*r.height/2
+   // Seat the collar or waist first, then finish opening the fabric over the body.
+   const size=Math.max(1.14,fit)*1.10
+   const width=size*(longBottom?1.07:1.12)
+   const height=size*(longBottom?1.02:1.06)
+   // Compensate for the transparent margin above the waistband and petal neckline.
+   const inset=longBottom ? .018 : id===1 ? .026 : 0
+   const targetY=y+(1-fit)*r.height/2-inset*video.height
    ghost.style.mixBlendMode='normal'
-   const target={transform:'translate3d('+x+'px,'+targetY+'px,0) scale('+targetScale+')'}
-   // Keep moving through the fade, even when video decoding is delayed.
-   animate(ghost,[start,target],380,0,'cubic-bezier(.23,.1,.28,.91)')
-   drapeFabric(ghost,animations[0],groupName,Math.sign(x)||1)
-   animate(ghost,hide,100,264,'ease-in-out')
+   ghost.style.transformOrigin='50% 0'
+   animate(ghost,[{translate:'0px 0px'},{translate:x+'px '+targetY+'px'}],280,0,'cubic-bezier(.23,.1,.25,1)')
+   animate(ghost,[{scale:'1 1'},{scale:width+' '+height}],350,0,'cubic-bezier(.24,.12,.36,.94)')
  }
  if(back){
    animate(home,show,155,165)
@@ -353,7 +355,12 @@ function cardTransition(card,back=false){
    }
  }
  finishEntry=finish
- animations[0].finished.then(finish,finish)
+ if(back)animations[0].finished.then(finish,finish)
+ else finish.reveal=()=>{
+   // The new video is already visible underneath before any fabric fades.
+   animate(ghost,hide,58,0,'ease-out')
+   animations.at(-1).finished.then(finish,finish)
+ }
  return true
 }
 function fromCard(i,card){
