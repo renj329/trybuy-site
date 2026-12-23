@@ -319,16 +319,13 @@ function cardTransition(card,back=false,onFlight){
    const y=video.top+video.height*(top+hem)/2-r.top-r.height/2
    const longBottom=groupName==='Bottoms'&&!short
    const fit=Math.min(video.height*(hem-top)/r.height*(longBottom?1.1:1),video.height*(longBottom ? .50:.34)/r.width)
-   const peak=Math.max(1.48,fit*1.07)
-   const peakY=y+(peak*.97-fit)*r.height/2-4
-   const pose=(x,y,w,h=w)=>({transform:'translate3d('+x+'px,'+y+'px,0) scale('+w+','+h+')'})
+   // Grow once, keeping the collar or waistband aligned as the cutout dissolves.
+   const targetScale=Math.max(1.14,fit)
+   const targetY=y+(targetScale-fit)*r.height/2
    ghost.style.mixBlendMode='normal'
-   animate(ghost,[
-     {...pose(0,0,1),easing:'cubic-bezier(.24,.08,.27,1)'},
-     {...pose(x*.97,peakY,peak,peak*.97),offset:.62,easing:'cubic-bezier(.32,0,.18,1)'},
-     pose(x,y,fit,fit)
-   ],570,0,'linear')
-   animate(ghost,[{opacity:1},{opacity:.87}],180,390)
+   const target={transform:'translate3d('+x+'px,'+targetY+'px,0) scale('+targetScale+')'}
+   animate(ghost,[start,target],440,0,'cubic-bezier(.24,.08,.22,1)')
+   animate(ghost,[{opacity:1},{opacity:.87}],140,300)
    onFlight(()=>{
      if(finishEntry!==finish)return
      animate(ghost,[{opacity:.87},{opacity:0}],260,0,'ease-in-out')
