@@ -326,7 +326,8 @@ function cardTransition(card,back=false){
    const target={transform:'translate3d('+x+'px,'+targetY+'px,0) scale('+targetScale+')'}
    // Keep moving through the fade, even when video decoding is delayed.
    animate(ghost,[start,target],380,0,'cubic-bezier(.23,.1,.28,.91)')
-   animate(ghost,hide,135,245,'ease-in-out')
+   drapeFabric(ghost,animations[0],groupName,Math.sign(x)||1)
+   animate(ghost,hide,100,264,'ease-in-out')
  }
  animate(home,back?show:hide,back?155:210,back?165:0)
  animate(room,back?hide:show,back?155:260,0,'ease-in-out')
