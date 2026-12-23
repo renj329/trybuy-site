@@ -19,35 +19,14 @@ function dressEntry(node,i){
  node.classList.add('playing')
  const next=same?base:attachClip(node,i,key)
  if(!same)next.style.opacity='0'
- let raf,started,shown,done=false,playing=false
- // On cold loads, start the lift immediately and reserve the flight for decoded frames.
- const thumb=entryCard?.card.querySelector('img')
- const lift=!same&&!reduce.matches&&thumb?.animate(
-  [{scale:'1'},{scale:'1.08'}],{duration:1200,easing:'ease-out',fill:'forwards'})
- function playBase(){
-  if(playing||done)return
-  playing=true
-  firstFrame()
-  base.play().catch(()=>{if(!done&&!document.hidden){entryCard=null;finish();render(origin);toast('Video unavailable')}})
- }
+ let raf,started,shown,done=false
  const began=performance.now()
- const reveal=()=>{
-  if(!room.style.opacity)return
-  room.style.removeProperty('opacity')
-  room.inert=false
-  const flying=!done&&entryCard?.card.isConnected&&cardTransition(entryCard.card)
-  lift?.cancel()
-  if(flying)return
-  home.classList.remove('behind-room')
-  home.inert=false
- }
  function ready(v){return v.isConnected&&!v.paused&&!v.seeking&&v.readyState>=2&&v.presented}
  const finish=()=>{
   if(done)return
   done=true;cancelAnimationFrame(raf)
   if(finishDress===finish)finishDress=null
   finishEntry?.()
-  reveal()
   if(same)return
   if(started||ready(next)){
    next.style.removeProperty('opacity')
@@ -65,15 +44,10 @@ function dressEntry(node,i){
    entryCard=null;finish();render(origin);toast('Video unavailable');return
   }
   raf=requestAnimationFrame(tick)
-  if(!playing){
-   if(!same&&!next.error&&next.isConnected&&next.readyState<2&&now-began<1200)return
-   playBase()
-  }
   if(!shown){
    if(!ready(base))return
    shown=now
    startTime=now-base.currentTime*1000
-   reveal()
   }
   if(shown&&now-shown>15000)return finish()
   const elapsed=now-shown
@@ -92,14 +66,14 @@ function dressEntry(node,i){
  }
  // Expose the decoded frame at t=0 before the playback clock advances.
  function firstFrame(){
-  if(!playing||done||shown||!base.isConnected||base.readyState<2)return
+  if(done||shown||!base.isConnected||base.readyState<2)return
   shown=performance.now()
   startTime=shown-base.currentTime*1000
-  reveal()
  }
  base.addEventListener('loadeddata',firstFrame,{once:true})
  markFrame(base)
- if(same||next.readyState>=2)playBase()
+ firstFrame()
+ base.play().catch(()=>{if(!done&&!document.hidden){entryCard=null;finish();render(origin);toast('Video unavailable')}})
  raf=requestAnimationFrame(tick)
 }
 

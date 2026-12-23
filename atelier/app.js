@@ -329,8 +329,10 @@ function cardTransition(card,back=false){
    drapeFabric(ghost,animations[0],groupName,Math.sign(x)||1)
    animate(ghost,hide,100,264,'ease-in-out')
  }
- animate(home,back?show:hide,back?155:210,back?165:0)
- animate(room,back?hide:show,back?155:260,0,'ease-in-out')
+ if(back){
+   animate(home,show,155,165)
+   animate(room,hide,155,0,'ease-in-out')
+ }
  const finish=()=>{
    if(finishEntry!==finish)return
    finishEntry=null
@@ -358,9 +360,10 @@ function fromCard(i,card){
  finishEntry?.()
  entryCard={id:i,card}
  home.classList.add('behind-room')
- room.style.opacity='0'
+ // Keep the old layout only for measuring the cutout, never for a painted frame.
  openLook(i,{shared:true})
- if(room.style.opacity==='0')home.inert=room.inert=true
+ if(!cam)cardTransition(card)
+ home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
 function leave(){cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
