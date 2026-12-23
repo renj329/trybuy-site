@@ -12,7 +12,7 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .rail .chip:first-child{scroll-snap-align:start}
 .rail .chip:last-child{scroll-snap-align:end}.rail .chip,.rail .chip:first-child{height:64px;width:140px;padding:10px 12px;gap:6px;background:#ffffff38}.rail .chip:first-child{outline:2px solid white}.rail .chip img{width:38px;height:40px}.chip span,.chip:first-child span{letter-spacing:0;font-size:12px;font-weight:700}.chip small{font-weight:400;font-size:12px}.rail .chip svg{width:14px}.photo~.actions button{color:white;text-shadow:0 1px 5px #333}.photo~.actions .round{color:#191d17}.photo~.rail .chip{background:#fffa}.photo~.bar{gap:12px}
 #overlay:has(.purchase),#overlay:has(.sharing){background:transparent}article:has(.purchase),article:has(.sharing){background:white;box-shadow:0 -5px 35px #0001;padding:0 16px max(26px,var(--bot))}.purchase{gap:18px}.purchase .hero{height:min(30dvh,252px)}.purchase b{font-size:14px}.purchase small{display:block;margin-top:6px}.purchase .primary{min-height:44px}.purchase .between{min-height:58px}.handle{height:28px}article:has(.sharing){height:92%;max-height:92%}.sharing .portrait{height:69dvh;border:1px solid #ddd;margin:4px 12px}.sharing .portrait img{width:100%;height:100%}.sharing .round{margin:auto;width:56px;height:56px;background:#eee;box-shadow:none}
-#overlay:has(.picker),#overlay:has(.account){background:#f5f5f5}article:has(.picker),article:has(.account){height:100%;max-height:100%;border-radius:0;background:#f5f5f5;padding:0}article:has(.picker)>.handle,article:has(.account)>.handle{display:none}.picker header{margin-bottom:27px}.picker .field{font-size:12px}.picker input{font-size:13px}.picker .product .round{display:none}.picker .grid{padding-bottom:30px}
+#overlay:has(.picker),#overlay:has(.account){background:#f3f3f3}article:has(.picker),article:has(.account){height:100%;max-height:100%;border-radius:0;background:#f3f3f3;padding:0}article:has(.picker)>.handle,article:has(.account)>.handle{display:none}.picker header{margin-bottom:27px}.picker .field{font-size:12px}.picker input{font-size:13px}.picker .product .round{display:none}.picker .grid{padding-bottom:30px}
 .saved{padding:16px 24px 120px}.saved .row{gap:13px}.saved .row img{width:64px;height:64px;border-radius:50%;object-fit:cover}.saved h2{font:700 20px DM}.saved .choice{margin:22px 0 26px}.saved .choice button{font-size:12px;text-align:left;min-height:36px;padding:0 10px}.saved .tabs{margin:10px 0 8px;padding:0;overflow:visible}.saved .tabs button{padding:0 10px}.saved-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}.saved-grid button{position:relative;background:#e1deeb;aspect-ratio:165/264;border-radius:20px;overflow:hidden;border:2px solid white;mix-blend-mode:multiply}.saved-grid .model{inset:0;mix-blend-mode:multiply}.saved-grid .model img{max-width:none;left:50%;translate:-50% 0;width:auto;height:100%;transform:none}.saved p{margin-top:10px}
 .account{min-height:100%;background:url(login-hero.png) top center/100% auto no-repeat,#e5dff2;display:flex;align-items:end;padding-top:max(155px,calc(100dvh - 480px - var(--bot)))}.form{width:100%;background:#faf9fdf5;border-radius:32px 32px 0 0;text-align:center;display:grid;gap:12px;padding:24px 20px calc(26px + var(--bot))}.form>img{height:24px;margin:auto}.form .field{border-radius:14px}.form input,.form .field button{font-size:12px}.form .field button{color:#746d8c}.form button.primary,.form .social{min-height:44px}.social img{width:20px;height:20px}.social{justify-content:center}.form p{font-size:11px}.account>.round{position:absolute;top:var(--top);left:16px}.form #hint{margin-bottom:12px;font-size:14px}
 @media(max-height:710px){.actions{gap:10px}.purchase .hero{height:26dvh}.sharing .portrait{height:60dvh}}
@@ -41,7 +41,7 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .product>button:first-child img:is([src="sky.jpg"],[src="ivory.jpg"]){width:100%;height:50cqw;margin:1.5cqw 0 calc(16px - 1.75cqw);border-radius:22px;transform:none;object-fit:cover;object-position:50% 27%;mask-image:none}
 .product:has(img[src$=".jpg"]) b{margin-top:1px}
 .saved-grid .model img[src$=".jpg"]{object-fit:cover}
-.dock{mask-image:none;-webkit-mask-image:none;background:linear-gradient(transparent,#f5f5f530);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dock{mask-image:none;-webkit-mask-image:none;background:linear-gradient(transparent,#f3f3f330);-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(.bar,.actions,.product) .round:not(.dark),.tabs button:not(.active),.rail .chip,.rail .chip:first-child,.dock nav,.picker .field,.saved .choice .glass{
   --frost:.36;
   background:linear-gradient(155deg,rgba(255,255,255,.32),rgba(255,255,255,.03) 46%,rgba(255,255,255,.21)),rgba(250,250,252,var(--frost));
@@ -101,8 +101,8 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .sharing .portrait .model img,.saved-grid .model img{object-fit:contain}
 /* Match the room inside each moving layer, even when WebKit isolates a swipe. */
 #room:not(.motion) .stage{mix-blend-mode:normal}
-#room:not(.motion) .stage .model{background:white;filter:brightness(.96078431)}
-.product:has(img[src^="collection/"]){background:#f5f5f5}
+#room:not(.motion) .stage .model{background:white;filter:brightness(.95294118)}
+.product:has(img[src^="collection/"]){background:#f3f3f3}
 .product>button:first-child:has(img[src^="collection/"]){mix-blend-mode:multiply}
 .product>button:first-child img[src^="collection/"]{mix-blend-mode:normal;object-fit:contain}
 .product>button:first-child img:is([src$="/p14.webp"],[src$="/p17.webp"],[src$="/p20.webp"]){transform:scale(1.26)}
@@ -155,15 +155,22 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 }
 #room .stage .model > video.try-video{
   left:50%;translate:-50% 0;top:1%;height:96%;width:auto;aspect-ratio:9/16;object-fit:contain;
-  opacity:0;pointer-events:none;filter:brightness(1.052);
+  opacity:0;pointer-events:none;filter:none;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent);
   mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent)
 }
 #room .stage .model.playing > video.try-video{opacity:1}
 #room .stage .model.playing > :is(img,svg){visibility:hidden}
-#room.motion{background:#f5f5f5}
-#room.motion .stage.synced video{object-fit:contain;height:96%;top:1%;filter:brightness(1.01);mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
+#room.motion{background:#f3f3f3}
+#room.motion .stage.synced video{object-fit:contain;height:96%;top:1%;filter:none;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
 #room .rail{touch-action:none;overflow-x:hidden;scroll-snap-type:none;user-select:none;-webkit-user-select:none}
 #room .chip img{-webkit-user-drag:none;pointer-events:none}
 #room.motion .rail::before,#room.motion .rail::after{display:none}
 #room.motion .rail .chip{flex:0 0 140px}
+
+#room:not(.motion) .stage .model.playing{background:transparent;filter:none}
+#room.motion .stage.synced video,#room .stage .model > video.try-video{
+  --edge-fade:linear-gradient(90deg,transparent,#000 8% 92%,transparent),linear-gradient(transparent,#000 1.6% 98.4%,transparent);
+  -webkit-mask-image:var(--edge-fade);-webkit-mask-composite:source-in;
+  mask-image:var(--edge-fade);mask-composite:intersect;
+}
