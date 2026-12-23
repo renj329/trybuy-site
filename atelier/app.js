@@ -106,7 +106,7 @@ function picker(c){
   input.oninput=update
   update()
 }
-function render(scroll=0){endPlayback();home.hidden=false;room.hidden=true;stop();home.innerHTML=`<div class=scroll>${page==='Profile'?savedPage():`<header>${page==='Search'?`${btn('all','chevron-left','Back')}<label class=field>${icon('search')}<input placeholder="Search for items" type=search></label>`:'<h1>Try <img src="bef2c.svg" alt="&"> Buy</h1><button data-a=motion class="glass motion-entry"><i data-lucide=play></i>Motion</button>'}</header>
+function render(scroll=0){warmEntry();endPlayback();home.hidden=false;room.hidden=true;stop();home.innerHTML=`<div class=scroll>${page==='Profile'?savedPage():`<header>${page==='Search'?`${btn('all','chevron-left','Back')}<label class=field>${icon('search')}<input placeholder="Search for items" type=search></label>`:'<h1>Try <img src="bef2c.svg" alt="&"> Buy</h1><button data-a=motion class="glass motion-entry"><i data-lucide=play></i>Motion</button>'}</header>
 ${page==='Search'?'':`<div class=tabs>${cat.map(c=>'<button class="'+(filter===c?'active':'')+'" data-a="filter:'+c+'">'+c+'</button>').join('')}</div>`}
 <div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;home.querySelector('nav .on').insertAdjacentHTML('afterbegin','<span class=selection></span>');icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
@@ -214,7 +214,7 @@ function attachClip(node,i,key=videoKey(i)){
  return v
 }
 
-function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()
 else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
@@ -335,8 +335,9 @@ function fromCard(i,card){
  finishEntry?.()
  entryCard={id:i,card}
  home.classList.add('behind-room')
- openLook(i,reduce.matches?null:{shared:true})
- if(!cardTransition(card))home.classList.remove('behind-room')
+ room.style.opacity='0'
+ openLook(i,{shared:true})
+ if(room.style.opacity==='0')home.inert=room.inert=true
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
 function leave(){cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)

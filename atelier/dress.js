@@ -1,41 +1,63 @@
 // Reveal the second live video along two curved, expanding silk edges.
 let finishDress=null
+let warmBase
+function warmEntry(){
+ if(warmBase)return
+ warmBase=document.createElement('video')
+ warmBase.muted=warmBase.defaultMuted=warmBase.playsInline=warmBase.loop=true
+ warmBase.preload='auto'
+ warmBase.src='looks/8-10.mp4'
+}
 function dressEntry(node,i){
  const key=videoKey(i),same=key==='8-10'
- const original=[...node.children]
- original.forEach(el=>el.style.visibility='hidden')
- node.insertAdjacentHTML('afterbegin',model(8,{Bottoms:10}))
- const still=node.firstElementChild
- const base=attachClip(node,i,'8-10')
+ warmEntry()
+ const base=warmBase
+ warmBase=null
+ base.className='try-video'
+ base.setAttribute('aria-hidden','true')
+ node.append(base)
+ node.classList.add('playing')
  const next=same?base:attachClip(node,i,key)
- if(!same){
-  next.style.opacity='0'
-  // Keep the white tee poster visible until the source clip can play.
-  node.classList.add('dressing')
- }
+ if(!same)next.style.opacity='0'
  let raf,started,shown,canvas,done=false
  const began=performance.now()
+ const reveal=()=>{
+  home.classList.remove('behind-room')
+  room.style.removeProperty('opacity')
+  room.inert=false
+  home.inert=false
+ }
+ function ready(v){return v.isConnected&&!v.paused&&!v.seeking&&v.readyState>=2&&v.presented}
  const finish=()=>{
   if(done)return
   done=true;cancelAnimationFrame(raf)
   if(finishDress===finish)finishDress=null
-  canvas?.remove();still.remove();node.classList.remove('dressing')
-  original.forEach(el=>el.style.removeProperty('visibility'))
-  if(!same)base.remove()
-  next.style.removeProperty('opacity')
-  node.classList.toggle('playing',ready(next))
+  canvas?.remove();reveal()
+  if(same)return
+  if(ready(next)){
+   next.style.removeProperty('opacity')
+   base.remove()
+  }else{
+   next.remove()
+   if(node.isConnected&&!room.hidden&&current===i)swapLook(i)
+  }
  }
- function ready(v){return v.isConnected&&!v.paused&&!v.seeking&&v.readyState>=2}
  finishDress=finish
  const draw=makeSilk(group(i))
  function tick(now){
-  if(!node.isConnected||room.hidden||!next.isConnected||!base.isConnected||now-began>15000||reduce.matches)return finish()
-  raf=requestAnimationFrame(tick)
-  if(!ready(base)&&!started){
-   if(now-began>3000&&ready(next))finish()
-   return
+  if(done)return
+  if(!node.isConnected||room.hidden)return finish()
+  if(base.error||now-began>15000&&!shown){
+   entryCard=null;finish();render(origin);toast('Video unavailable');return
   }
-  if(!shown){shown=now;node.classList.remove('dressing');node.classList.add('playing')}
+  raf=requestAnimationFrame(tick)
+  if(!shown){
+   if(!ready(base))return
+   shown=now
+   startTime=now-base.currentTime*1000
+   reveal()
+  }
+  if(shown&&now-shown>15000)return finish()
   if(!started){
    if(now-shown<560||!ready(next))return
    const dt=Math.abs(base.currentTime/base.duration-next.currentTime/next.duration)
@@ -43,6 +65,7 @@ function dressEntry(node,i){
     next.currentTime=base.currentTime/base.duration*next.duration
     return
    }
+   if(reduce.matches)return finish()
    started=now
    canvas=document.createElement('canvas')
    canvas.className='silk'
@@ -55,6 +78,17 @@ function dressEntry(node,i){
   if(u>=1)return finish()
   draw(canvas.getContext('2d'),same?null:next,u)
  }
+ // Expose the decoded frame at t=0 before the playback clock advances.
+ function firstFrame(){
+  if(done||shown||!base.isConnected||base.readyState<2)return
+  shown=performance.now()
+  startTime=shown-base.currentTime*1000
+  reveal()
+ }
+ if(base.readyState>=2)firstFrame()
+ else base.addEventListener('loadeddata',firstFrame,{once:true})
+ markFrame(base)
+ base.play().catch(()=>{if(!done&&!document.hidden){entryCard=null;finish();render(origin);toast('Video unavailable')}})
  raf=requestAnimationFrame(tick)
 }
 function makeSilk(category){
