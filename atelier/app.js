@@ -366,7 +366,7 @@ function fromCard(i,card){
  home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin

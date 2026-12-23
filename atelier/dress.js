@@ -1,8 +1,17 @@
 // Match the cut to the instant the moving garment covers the outfit.
 let finishDress=null
 let warmBase
+let preview=document.getElementById('entry-preview')
+// Keep an independently decodable copy for cold requests and rapid re-entry.
+const previewURL=preview.src
 function warmEntry(){
- if(warmBase)return
+ if(!preview){
+  preview=document.createElement('video')
+  preview.muted=preview.defaultMuted=preview.playsInline=preview.loop=true
+  preview.preload='auto'
+  preview.src=previewURL
+ }
+ if(warmBase&&!warmBase.error)return
  warmBase=document.createElement('video')
  warmBase.muted=warmBase.defaultMuted=warmBase.playsInline=warmBase.loop=true
  warmBase.preload='auto'
@@ -11,8 +20,14 @@ function warmEntry(){
 function dressEntry(node,i){
  const key=videoKey(i),same=key==='8-10'
  warmEntry()
- const base=warmBase
- warmBase=null
+ const base=warmBase.readyState>=2||preview.error?warmBase:preview
+ if(base===warmBase)warmBase=null
+ else{
+  preview=null
+  base.removeAttribute('style')
+  base.removeAttribute('id')
+ }
+ base.muted=true
  base.className='try-video'
  base.setAttribute('aria-hidden','true')
  node.append(base)
