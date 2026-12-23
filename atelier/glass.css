@@ -34,7 +34,7 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 /* The moving scene remains behind the controls, including the safe areas. */
 #room.motion{background:linear-gradient(#e3deed,#d8d0e4 62%,#d0cadc)}
 .motion .stage{mix-blend-mode:normal;clip-path:inset(-100px 0 -140px)}
-.motion .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent)}
+.motion .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}
 .motion .stage .model{background:#dbd4e8}
 .motion .stage .model:before,.motion .stage .model:after{content:'';position:absolute;left:0;width:100%;height:120px;top:-119px;background:linear-gradient(#e4dfed,#dbd4e8)}
 .motion .stage .model:after{top:calc(100% - 1px);background:linear-gradient(#dbd4e8,#d0cada)}
@@ -59,7 +59,6 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .motion .actions button{color:#18181b;text-shadow:0 1px 4px #fffd}
 @media(prefers-reduced-transparency:reduce){.bar .round,.actions .round,.rail .chip,.dock nav,.tabs button:not(.active){background:#fafafa!important}}
 .product>button:first-child img:is([src="sky.jpg"],[src="ivory.jpg"]){object-position:50% 0%;object-fit:contain;background:#ded7ea;mix-blend-mode:normal}
-.motion .stage video{mask-image:linear-gradient(transparent,#000 1.35%,#000 98.9%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1.35%,#000 98.9%,transparent)}
 .motion .stage .model,.motion .stage .model:before{background:linear-gradient(#e2dced,#d6cfe3)}
 .motion .stage .model:before{background:linear-gradient(#e6e0ef,#e2dced)}
 .motion .stage .model:after{background:linear-gradient(#d6cfe3,#d0cada)}
@@ -91,6 +90,8 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
   width:auto;
   aspect-ratio:720/1076;
   object-fit:contain;
+}
+.stage .model > :is(img[src="ivory.jpg"],img[src="sky.jpg"]){
   -webkit-mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent);
   mask-image:linear-gradient(transparent,#000 1%,#000 99%,transparent);
 }
@@ -118,14 +119,12 @@ header{padding:var(--top) 16px 0;height:calc(var(--top) + 42px);gap:12px}h1{font
 .motion-entry{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 14px;height:36px;font-size:13px;font-weight:500}
 .motion-entry svg{width:15px;height:15px;fill:currentColor}
 .motion .stage.synced{overflow:visible}
-.motion .stage.synced video{height:100%;width:100%;object-fit:cover;object-position:center;pointer-events:none;mask-image:linear-gradient(transparent,#000 1.3%,#000 99%,transparent)}
+.motion .stage.synced video{height:100%;width:100%;object-fit:cover;object-position:center;pointer-events:none;}
 .motion .bar [data-a=playback]{margin-left:auto}
 .motion .rail .chip,.motion .rail .chip:first-child{flex:1 1 0;min-width:0;outline:none}
 .motion .rail .chip[aria-pressed=true]{outline:2px solid white;background:#ffffff91}
 .motion .rail .chip img{border-radius:0}
 .motion .rail .chip small{font-size:11px}
-
-.motion .stage.synced video{mask-image:linear-gradient(transparent,#000 1.5%,#000 98.5%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 1.5%,#000 98.5%,transparent)}
 .motion .rail .chip img{mix-blend-mode:multiply;object-fit:contain}
 
 #home.behind-room[hidden]{display:block!important;pointer-events:none}
@@ -155,22 +154,14 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 }
 #room .stage .model > video.try-video{
   left:50%;translate:-50% 0;top:1%;height:96%;width:auto;aspect-ratio:9/16;object-fit:contain;
-  opacity:0;pointer-events:none;filter:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent)
-}
+  opacity:0;pointer-events:none;filter:none;}
 #room .stage .model.playing > video.try-video{opacity:1}
 #room .stage .model.playing > :is(img,svg){visibility:hidden}
 #room.motion{background:#f3f3f3}
-#room.motion .stage.synced video{object-fit:contain;height:96%;top:1%;filter:none;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
+#room.motion .stage.synced video{object-fit:contain;height:96%;top:1%;filter:none;}
 #room .rail{touch-action:none;overflow-x:hidden;scroll-snap-type:none;user-select:none;-webkit-user-select:none}
 #room .chip img{-webkit-user-drag:none;pointer-events:none}
 #room.motion .rail::before,#room.motion .rail::after{display:none}
 #room.motion .rail .chip{flex:0 0 140px}
 
 #room:not(.motion) .stage .model.playing{background:transparent;filter:none}
-#room.motion .stage.synced video,#room .stage .model > video.try-video{
-  --edge-fade:linear-gradient(90deg,transparent,#000 8% 92%,transparent),linear-gradient(transparent,#000 1.6% 98.4%,transparent);
-  -webkit-mask-image:var(--edge-fade);-webkit-mask-composite:source-in;
-  mask-image:var(--edge-fade);mask-composite:intersect;
-}
