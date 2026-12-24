@@ -102,7 +102,15 @@ function runGlow(layer,ctx,w,h,delay){
  const texture=document.createElement('canvas')
  texture.width=180;texture.height=320
  const g=texture.getContext('2d')
+ const duration=1050
  const start=performance.now()+delay
+ let rushStart=0,rushDuration=0,skip=0
+ function progressAt(now){
+  const elapsed=Math.max(0,now-start)
+  // Shorten only the remaining loading pass, keeping the reveal at normal speed.
+  const advance=rushDuration?skip*Math.max(0,Math.min(1,(now-rushStart)/rushDuration)):0
+  return (elapsed+advance)/duration
+ }
  let old,next,cycle,leader,follower,ended=false
  function finish(){
   ended=true
@@ -116,15 +124,23 @@ function runGlow(layer,ctx,w,h,delay){
   old=previous;next=incoming
   leader=old.matches('video')?old:old.querySelector('video')
   follower=next.matches('video')?next:next.querySelector('video')
-  const progress=Math.max(0,(performance.now()-start)/1600)
+  const now=performance.now()
+  const progress=progressAt(now)
   // If the light already crossed the garment, reveal on the following pass.
-  cycle=Math.floor(progress)+(progress%1>.24?1:0)
+  cycle=Math.floor(progress)
+  if(progress%1>.24){
+   cycle++
+   const remaining=(cycle-progress)*duration
+   rushStart=now
+   rushDuration=Math.min(remaining,200)
+   skip=remaining-rushDuration
+  }
   next.style.clipPath='inset(100% 0 0)'
  }
  function draw(now){
   if(ended)return
   if(!layer.isConnected||room.hidden||reduce.matches)return finish()
-  const progress=Math.max(0,(now-start)/1600)
+  const progress=progressAt(now)
   const waiting=finishDress||pendingLook||playback?.pending!=null
   if(cycle==null&&!waiting)cycle=Math.floor(progress)
   if(cycle!=null&&progress>=cycle+1)return finish()

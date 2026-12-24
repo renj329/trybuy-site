@@ -67,14 +67,16 @@ function syncClips(a,b,visible=false){
  let delta=target-b.currentTime
  if(Math.abs(delta)>b.duration/2)delta-=Math.sign(delta)*b.duration
  const gap=Math.abs(delta)
- if(!visible&&gap>(a.paused ? .020 : .095)&&performance.now()-(b.lastCorrection??-Infinity)>250){
+ // Decoding a seek takes time. Catch small gaps at speed instead of
+ // repeatedly seeking to an already outdated frame.
+ if(!visible&&gap>(a.paused ? .020 : .50)&&performance.now()-(b.lastCorrection??-Infinity)>900){
   b.lastCorrection=performance.now()
   b.currentTime=target%b.duration
   return false
  }
- const limit=visible ? .065 : .25
- const correction=gap<.006?0:Math.max(-limit,Math.min(limit,delta*4))
- const rate=a.playbackRate*ratio+correction
+ const limit=visible ? .065 : .90
+ const correction=gap<.006?0:Math.max(-limit,Math.min(limit,delta*(visible ? 4 : 10)))
+ const rate=Math.max(.35,a.playbackRate*ratio+correction)
  if(Math.abs(rate-b.playbackRate)>.003)b.playbackRate=rate
  return gap<=(visible ? .040 : .024)&&a.paused===b.paused
 }
