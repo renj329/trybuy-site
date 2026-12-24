@@ -37,6 +37,52 @@ function beginTrail(id,axis,dir){
  ],{duration:760,iterations:Infinity,easing:'ease-in-out'})
 }
 
+// Bake the soft, uneven edge and the longer trailing bloom once for all swipes.
+// No video readback, so the light can keep moving while the next frame buffers.
+function createGlowBand(){
+ const band=document.createElement('canvas')
+ band.width=320
+ band.height=180
+ const g=band.getContext('2d')
+ const gradient=g.createLinearGradient(0,0,0,140)
+ for(const [at,color] of [
+  [0,'#dbe6ff00'],[.26,'#cfddff16'],[.5,'#e2ebff51'],
+  [.66,'#ffe8e1a1'],[.745,'#fffaf6de'],[.78,'#fffffffa'],
+  [.82,'#eef6ffdc'],[.9,'#dceaff60'],[1,'#dceaff00']
+ ])gradient.addColorStop(at,color)
+ g.fillStyle=gradient
+ g.fillRect(0,0,1,140)
+ const ramp=g.getImageData(0,0,1,140).data
+ const pixels=g.createImageData(band.width,band.height)
+ for(let i=0;i<band.width;i++){
+  const x=i/band.width*2-1
+  const wave=7*Math.sin(7*x)+3*Math.sin(14*x+.8)-15*x
+  const alpha=Math.pow(1-x*x,1.65)*(.94+.04*Math.sin(37*x)+.02*Math.cos(55*x))
+  for(let j=0;j<140;j++){
+   const k=((j+Math.round(21+wave))*band.width+i)*4
+   pixels.data[k]=ramp[j*4]
+   pixels.data[k+1]=ramp[j*4+1]
+   pixels.data[k+2]=ramp[j*4+2]
+   pixels.data[k+3]=ramp[j*4+3]*alpha
+  }
+ }
+ g.putImageData(pixels,0,0)
+ return band
+}
+const glowBand=createGlowBand()
+function fabricGlow(ctx,w,h){
+ return (elapsed,t)=>{
+  // Continue down the body on long waits, without freezing at the handoff.
+  const phase=(elapsed<=1?elapsed:1+(elapsed-1)*.5)%1
+  const y=h*(.014+phase*1.06)
+  const x=w*(.5+.047*Math.sin(phase*6.28-1))
+  ctx.save()
+  ctx.globalAlpha=Math.min(1,phase*8,(1-phase)*9,(1-t)*6)
+  ctx.drawImage(glowBand,x-w*.5,y-h*.20,w,h*.28)
+  ctx.restore()
+ }
+}
+
 // One orbit per gesture, timed to the garment flight and video handoff.
 function scatterFabric(id,axis,dir,delay=0){
  const stage=room.querySelector('.stage')
@@ -53,6 +99,7 @@ function scatterFabric(id,axis,dir,delay=0){
  if(!ctx)return
  stage.append(layer)
  ctx.scale(ratio,ratio)
+ const drawGlow=fabricGlow(ctx,w,h)
  const [center,span]=group(id)==='Tops'?[.335,.19]:group(id)==='Bottoms'?[.614,.31]:[.495,.37]
  const size=Math.min(w/390,h/700)
  const radius=Math.min(w*.37,h*.207)
@@ -102,6 +149,7 @@ function scatterFabric(id,axis,dir,delay=0){
   requestAnimationFrame(draw)
   if(t<=0)return
   ctx.clearRect(0,0,w,h)
+  drawGlow(elapsed,t)
   const travel=t*(1.65-.65*t)
   const spin=axis==='x'?-dir:dir
   for(const ring of rings){
