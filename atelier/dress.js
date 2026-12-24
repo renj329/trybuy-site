@@ -56,7 +56,7 @@ function dressEntry(node,i){
  const prepared=pressedClip?.getAttribute('src')==='looks/'+key+'.mp4'&&!pressedClip.error?pressedClip:null
  if(prepared)pressedClip=null
  else releasePress()
- const next=same?base:attachClip(node,i,key,prepared)
+ const next=same?base:attachClip(node,i,key,prepared,base)
  if(!same)next.style.opacity='0'
  let raf,started,shown,done=false
  const began=performance.now()
@@ -86,19 +86,15 @@ function dressEntry(node,i){
   if(!shown){
    if(!ready(base))return
    shown=now
-   startTime=now-base.currentTime*1000
   }
   if(shown&&now-shown>15000)return finish()
   const elapsed=now-shown
-  if(!started&&ready(next)){
-   const dt=Math.abs(base.currentTime/base.duration-next.currentTime/next.duration)
-   if(Math.min(dt,1-dt)>.013){
-    next.currentTime=base.currentTime/base.duration*next.duration
-   }else if(elapsed>=255||reduce.matches){
+  if(!started&&ready(next)&&(same||syncClips(base,next))){
+   if(elapsed>=255||reduce.matches){
     if(reduce.matches)return finish()
     started=now
     next.style.removeProperty('opacity')
-    if(!same&&!glowReveal(base,next))base.remove()
+    if(!same&&!glowReveal(base,next)){next.playbackRate=1;base.remove()}
    }
   }
   if(started&&!finishEntry)return finish()
@@ -107,7 +103,6 @@ function dressEntry(node,i){
  function firstFrame(){
   if(done||shown||!base.isConnected||base.readyState<2)return
   shown=performance.now()
-  startTime=shown-base.currentTime*1000
  }
  base.addEventListener('loadeddata',firstFrame,{once:true})
  markFrame(base)

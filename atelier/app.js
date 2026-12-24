@@ -157,7 +157,7 @@ function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><but
 function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 // Both product entry points resolve to the same clip and clock.
 const availableLooks=new Set(motionLooks.map(o=>o.src))
-let startTime=null
+
 function videoKey(i){
  const {Tops,Bottoms,Suits}=outfit(i)
  return Suits!=null?String(Suits):Tops+'-'+Bottoms
@@ -174,7 +174,7 @@ new MutationObserver(records=>{
  }
 }).observe(room,{childList:true,subtree:true})
 // Stream only the requested look. The browser handles byte ranges and caching.
-function attachClip(node,i,key=videoKey(i),prepared=null){
+function attachClip(node,i,key=videoKey(i),prepared=null,leader=null){
  if(!availableLooks.has(key)||cam)return
  const v=prepared||document.createElement('video')
  v.muted=true
@@ -186,36 +186,26 @@ function attachClip(node,i,key=videoKey(i),prepared=null){
  v.setAttribute('aria-hidden','true')
  node.append(v)
  markFrame(v)
- const period=169/24
- const phase=()=>((performance.now()-startTime)/1000%period)*v.duration/period
- let corrected=false
  function align(){
    if(!v.isConnected||v.seeking||v.readyState<2||v.paused)return
-   if(startTime===null)startTime=performance.now()
-   const time=phase()
-   let drift=time-v.currentTime
-   if(Math.abs(drift)>v.duration/2)drift-=Math.sign(drift)*v.duration
-   if(!corrected&&Math.abs(drift)>.14&&!node.classList.contains('playing')){
-    corrected=true;v.currentTime=time;return
-   }
-   const rate=v.duration/period*(Math.abs(drift)<.025?1:1+Math.max(-.1,Math.min(.1,drift)))
-   if(Math.abs(v.playbackRate-rate)>.003)v.playbackRate=rate
    if(!node.classList.contains('dressing'))node.classList.add('playing')
  }
  v.onerror=()=>{node.classList.remove('playing');v.remove()}
  v.onloadedmetadata=()=>{
    if(!v.isConnected||!Number.isFinite(v.duration)||!v.duration)return
-   v.playbackRate=v.duration/period
-   if(startTime!==null)v.currentTime=phase()
+   if(leader?.isConnected&&leader.duration){
+    v.currentTime=(leader.currentTime/leader.duration%1)*v.duration
+   }
+   leader=null
    v.play().catch(()=>{if(v.isConnected)node.classList.remove('playing')})
  }
- v.onseeked=v.onplaying=v.ontimeupdate=align
+ v.onseeked=v.onplaying=align
  if(!prepared)v.src='looks/'+key+'.mp4'
  else if(v.readyState>=1)v.onloadedmetadata()
  return v
 }
 
-function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();if(!home.hidden)startTime=null;endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()
 else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
@@ -493,7 +483,8 @@ function swapLook(id,axis,dir){
  next.style.opacity='0'
  next.innerHTML=model(id)
  stage.append(next)
- const v=attachClip(next,id)
+ const leader=old.querySelector('video')
+ const v=attachClip(next,id,videoKey(id),null,leader)
  let raf,deadline
  beginTrail(id,axis,dir)
  const task=pendingLook={abort(){clearTimeout(deadline);cancelAnimationFrame(raf);next.remove()}}
@@ -504,9 +495,10 @@ function swapLook(id,axis,dir){
   pendingLook=null
   stopTrail(true)
   next.style.removeProperty('opacity')
-  if(reduce.matches){old.remove();return}
+  if(reduce.matches||!v?.isConnected||!leader?.isConnected||leader.error){old.remove();return}
   if(glowReveal(old,next))return
   old.dataset.retiring='true'
+  v.playbackRate=1
   const fade=next.animate([{opacity:0},{opacity:1}],{duration:130,easing:'ease-out'})
   fade.finished.then(()=>old.remove(),()=>old.remove())
  }
@@ -531,6 +523,7 @@ function swapLook(id,axis,dir){
   if(!valid())return
   if(!v?.isConnected||v.error)return fallback()
   if(next.classList.contains('playing')&&v.readyState>=2&&!v.seeking&&!v.paused&&v.presented){
+    if(leader?.isConnected&&!leader.error&&!syncClips(leader,v)){raf=requestAnimationFrame(wait);return}
     reveal();return
   }
   raf=requestAnimationFrame(wait)

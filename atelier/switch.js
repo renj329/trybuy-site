@@ -103,16 +103,19 @@ function runGlow(layer,ctx,w,h,delay){
  texture.width=180;texture.height=320
  const g=texture.getContext('2d')
  const start=performance.now()+delay
- let old,next,cycle,ended=false
+ let old,next,cycle,leader,follower,ended=false
  function finish(){
   ended=true
   if(next)next.style.removeProperty('clip-path')
+  if(follower)follower.playbackRate=1
   old?.remove()
   layer.remove()
  }
  layer.finish=finish
  layer.reveal=(previous,incoming)=>{
   old=previous;next=incoming
+  leader=old.matches('video')?old:old.querySelector('video')
+  follower=next.matches('video')?next:next.querySelector('video')
   const progress=Math.max(0,(performance.now()-start)/1600)
   // If the light already crossed the garment, reveal on the following pass.
   cycle=Math.floor(progress)+(progress%1>.24?1:0)
@@ -127,7 +130,15 @@ function runGlow(layer,ctx,w,h,delay){
   if(cycle!=null&&progress>=cycle+1)return finish()
   const phase=progress%1
   const changing=cycle!=null&&progress>=cycle
-  if(next&&changing){
+  // A native loop briefly reports seeking, even when both players wrap together.
+  const atLoop=v=>v&&(v.currentTime<.065||v.duration-v.currentTime<.065)
+  if(leader&&follower&&!syncClips(leader,follower,changing)&&
+     !(changing&&atLoop(leader)&&atLoop(follower)&&(leader.seeking||follower.seeking))){
+   // Never splice two poses if one decoder stalls during the reveal.
+   if(changing&&phase>.06&&follower.readyState>=2&&!follower.seeking)return finish()
+   next.style.clipPath='inset(100% 0 0)'
+   if(changing)cycle++
+  }else if(next&&changing){
    const p=lightProfile(phase)
    const points=['0% 0%','100% 0%']
    for(let i=24;i>=0;i--){

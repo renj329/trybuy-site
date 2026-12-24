@@ -49,6 +49,7 @@ function playSelected(){
  }
 }
 function pauseMotion(paused){
+ room.querySelector('.swipe-dust')?.finish?.()
  playback.paused=paused
  if(paused)playback.players.forEach(v=>v.pause())
  else playSelected()
@@ -57,6 +58,26 @@ function pauseMotion(paused){
  button.setAttribute('aria-label',paused?'Play':'Pause')
  icons()
 }
+// The displayed clip is the clock, including after stalls and loop boundaries.
+// Seek only while hidden. Once the wipe is visible, use small rate corrections.
+function syncClips(a,b,visible=false){
+ if(!a.duration||!b.duration||a.seeking||b.seeking||a.readyState<2||b.readyState<2)return false
+ const ratio=b.duration/a.duration
+ const target=a.currentTime*ratio
+ let delta=target-b.currentTime
+ if(Math.abs(delta)>b.duration/2)delta-=Math.sign(delta)*b.duration
+ const gap=Math.abs(delta)
+ if(!visible&&gap>(a.paused ? .020 : .095)&&performance.now()-(b.lastCorrection??-Infinity)>250){
+  b.lastCorrection=performance.now()
+  b.currentTime=target%b.duration
+  return false
+ }
+ const limit=visible ? .065 : .25
+ const correction=gap<.006?0:Math.max(-limit,Math.min(limit,delta*4))
+ const rate=a.playbackRate*ratio+correction
+ if(Math.abs(rate-b.playbackRate)>.003)b.playbackRate=rate
+ return gap<=(visible ? .040 : .024)&&a.paused===b.paused
+}
 function syncMotion(){
  const s=playback
  if(!s||document.hidden)return
@@ -64,15 +85,7 @@ function syncMotion(){
  if(!other)return
  if(!main.duration||!other.duration||main.seeking||other.seeking)return
  if(!s.paused&&s.pending!=null&&other.paused){playSelected();return}
- let drift=main.currentTime-other.currentTime
- if(Math.abs(drift)>main.duration/2)drift-=Math.sign(drift)*main.duration
- if(Math.abs(drift)>.055||main.paused&&Math.abs(drift)>.015){
-  other.currentTime=main.currentTime%other.duration
-  other.playbackRate=1
-  return
- }
- other.playbackRate=Math.abs(drift)<.014?1:1+drift
- if(s.pending!=null&&other.presented&&other.readyState>=2&&Math.abs(drift)<.04)showMotion(s.pending)
+ if(other.presented&&syncClips(main,other))showMotion(s.pending)
 }
 function showMotion(index){
  stopTrail(true)
