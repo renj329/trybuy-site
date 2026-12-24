@@ -79,6 +79,7 @@ function showMotion(index){
  const s=playback
  clearTimeout(s.deadline)
  s.pending=null
+ if(index!==s.index&&glowReveal(s.players[s.index],s.players[index]))delete s.players[s.index]
  s.index=index
  retainMotionPlayers(s)
  s.players.forEach((v,j)=>{

@@ -69,7 +69,7 @@ function dressEntry(node,i){
   if(same)return
   if(started||ready(next)){
    next.style.removeProperty('opacity')
-   base.remove()
+   if(!started)base.remove()
   }else{
    next.remove()
    if(node.isConnected&&!room.hidden&&current===i)swapLook(i)
@@ -98,7 +98,7 @@ function dressEntry(node,i){
     if(reduce.matches)return finish()
     started=now
     next.style.removeProperty('opacity')
-    if(!same)base.remove()
+    if(!same&&!glowReveal(base,next))base.remove()
    }
   }
   if(started&&!finishEntry)return finish()

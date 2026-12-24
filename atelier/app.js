@@ -476,6 +476,7 @@ function swapLook(id,axis,dir){
  finishDress?.()
  cancelLook()
  stage.querySelectorAll('[data-retiring]').forEach(el=>el.remove())
+ stage.querySelector('.swipe-dust')?.finish?.()
  const old=stage.querySelector('.model')
  const key=videoKey(id)
  const previous=current,remembered={...last}
@@ -504,6 +505,7 @@ function swapLook(id,axis,dir){
   stopTrail(true)
   next.style.removeProperty('opacity')
   if(reduce.matches){old.remove();return}
+  if(glowReveal(old,next))return
   old.dataset.retiring='true'
   const fade=next.animate([{opacity:0},{opacity:1}],{duration:130,easing:'ease-out'})
   fade.finished.then(()=>old.remove(),()=>old.remove())
@@ -564,6 +566,7 @@ main.addEventListener('pointermove',e=>{
   }
 })
 function swipeLook(axis,dir){
+  room.querySelector('.swipe-dust')?.finish?.()
   if(playback)browseMotion(axis,dir)
   else swapLook(adjacent(-dir,axis),axis,dir)
   scatterFabric(playback?.selection??current,axis,dir)

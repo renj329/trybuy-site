@@ -37,56 +37,120 @@ function beginTrail(id,axis,dir){
  ],{duration:760,iterations:Infinity,easing:'ease-in-out'})
 }
 
-// Bake the soft, uneven edge and the longer trailing bloom once for all swipes.
-// No video readback, so the light can keep moving while the next frame buffers.
-function createGlowBand(){
- const band=document.createElement('canvas')
- band.width=320
- band.height=180
- const g=band.getContext('2d')
- const gradient=g.createLinearGradient(0,0,0,140)
- for(const [at,color] of [
-  [0,'#dbe6ff00'],[.26,'#cfddff16'],[.5,'#e2ebff51'],
-  [.66,'#ffe8e1a1'],[.745,'#fffaf6de'],[.78,'#fffffffa'],
-  [.82,'#eef6ffdc'],[.9,'#dceaff60'],[1,'#dceaff00']
- ])gradient.addColorStop(at,color)
- g.fillStyle=gradient
- g.fillRect(0,0,1,140)
- const ramp=g.getImageData(0,0,1,140).data
- const pixels=g.createImageData(band.width,band.height)
- for(let i=0;i<band.width;i++){
-  const x=i/band.width*2-1
-  const wave=7*Math.sin(7*x)+3*Math.sin(14*x+.8)-15*x
-  const alpha=Math.pow(1-x*x,1.65)*(.94+.04*Math.sin(37*x)+.02*Math.cos(55*x))
-  for(let j=0;j<140;j++){
-   const k=((j+Math.round(21+wave))*band.width+i)*4
-   pixels.data[k]=ramp[j*4]
-   pixels.data[k+1]=ramp[j*4+1]
-   pixels.data[k+2]=ramp[j*4+2]
-   pixels.data[k+3]=ramp[j*4+3]*alpha
-  }
- }
- g.putImageData(pixels,0,0)
- return band
+// Marina-Full-Glow, frames 78–126 at 30 fps. Heights in the 180×320
+// analysis frame, left to right across the body, then peak light strength.
+// Outside the silhouette extend the slope instead of copying the model.
+const glowKeys=[
+ [-12,-12,-14,-20,-28,0],
+ [42,34,30,22,15,.46],
+ [69,65,67,51,44,.87],
+ [99,93,87,67,63,.89],
+ [134,119,108,91,93,.88],
+ [151,143,146,130,122,.89],
+ [176,169,167,162,155,.90],
+ [202,195,192,181,174,.81],
+ [233,225,220,216,207,.79],
+ [265,259,252,244,239,.75],
+ [310,298,284,275,269,.61],
+ [338,327,320,312,306,.50],
+ [365,362,357,350,347,0]
+]
+function lightProfile(phase){
+ // Six frames to the first peak, four between samples, two to exit.
+ const frame=phase*48
+ const f=frame<6?frame/6:frame<46?1+(frame-6)/4:11+(frame-46)/2
+ const i=Math.floor(f)
+ return glowKeys[i].map((v,k)=>v+(glowKeys[i+1][k]-v)*(f-i))
 }
-const glowBand=createGlowBand()
-function fabricGlow(ctx,w,h){
- return (elapsed,t)=>{
-  // Continue down the body on long waits, without freezing at the handoff.
-  const phase=(elapsed<=1?elapsed:1+(elapsed-1)*.5)%1
-  const y=h*(.014+phase*1.06)
-  const x=w*(.5+.047*Math.sin(phase*6.28-1))
-  ctx.save()
-  ctx.globalAlpha=Math.min(1,phase*8,(1-phase)*9,(1-t)*6)
-  ctx.drawImage(glowBand,x-w*.5,y-h*.20,w,h*.28)
-  ctx.restore()
+function lightY(p,x){
+ const f=Math.min(3.999,Math.max(0,(x-.20)/.15))
+ const i=Math.floor(f),t=f-i
+ const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(4,i+2)]
+ return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+}
+function paintLight(ctx,w,h,phase,changing){
+ const p=lightProfile(phase)
+ const band=ctx.createLinearGradient(0,-h*.19,0,h*.105)
+ // The skirt reveal has a bright trailing edge and a short, soft leading edge.
+ const skirt=changing&&phase>.4
+ for(const [pos,color] of [[0,'#d3ddff00'],[.24,'#cedbff20'],[.37,'#c8daff50'],
+  [.49,'#dbe5ff86'],[.57,skirt?'#ffe5e0c2':'#f2ecffc0'],[.644,'#fffaffff'],
+  [.68,skirt?'#f6f7ff99':'#fffcfff0'],[.76,skirt?'#ebf3ff22':'#e8efff98'],
+  [.87,skirt?'#ecf2ff00':'#edf2ff39'],[1,'#faf6ff00']])band.addColorStop(pos,color)
+ ctx.save()
+ ctx.fillStyle=band
+ for(let x=0;x<w;x++){
+  const u=(x+.5)/w
+  const edge=Math.min(1,Math.min(u,1-u)/.235)
+  ctx.globalAlpha=Math.min(1,p[5]*(changing?1.11:1))*edge*edge*(3-2*edge)
+  const y=lightY(p,u)*h/320
+  ctx.translate(0,y)
+  ctx.fillRect(x,-.19*h,1,.295*h)
+  ctx.translate(0,-y)
  }
+ ctx.restore()
+}
+function glowReveal(old,next){
+ const layer=room.querySelector('.swipe-dust')
+ if(!old||!next||!layer?.reveal||old===next||reduce.matches)return false
+ layer.reveal(old,next)
+ return true
+}
+function runGlow(layer,ctx,w,h,delay){
+ // Screen keeps the pale studio background neutral and lifts dark fabric.
+ layer.style.mixBlendMode='screen'
+ const texture=document.createElement('canvas')
+ texture.width=180;texture.height=320
+ const g=texture.getContext('2d')
+ const start=performance.now()+delay
+ let old,next,cycle,ended=false
+ function finish(){
+  ended=true
+  if(next)next.style.removeProperty('clip-path')
+  old?.remove()
+  layer.remove()
+ }
+ layer.finish=finish
+ layer.reveal=(previous,incoming)=>{
+  old=previous;next=incoming
+  const progress=Math.max(0,(performance.now()-start)/1600)
+  // If the light already crossed the garment, reveal on the following pass.
+  cycle=Math.floor(progress)+(progress%1>.24?1:0)
+  next.style.clipPath='inset(100% 0 0)'
+ }
+ function draw(now){
+  if(ended)return
+  if(!layer.isConnected||room.hidden||reduce.matches)return finish()
+  const progress=Math.max(0,(now-start)/1600)
+  const waiting=finishDress||pendingLook||playback?.pending!=null
+  if(cycle==null&&!waiting)cycle=Math.floor(progress)
+  if(cycle!=null&&progress>=cycle+1)return finish()
+  const phase=progress%1
+  const changing=cycle!=null&&progress>=cycle
+  if(next&&changing){
+   const p=lightProfile(phase)
+   const points=['0% 0%','100% 0%']
+   for(let i=24;i>=0;i--){
+    const y=lightY(p,i/24)/320
+    const edge=next.tagName==='VIDEO'?y:.01+.96*y
+    points.push((100*i/24).toFixed(2)+'% '+(100*edge).toFixed(2)+'%')
+   }
+   next.style.clipPath='polygon('+points.join(',')+')'
+  }
+  g.clearRect(0,0,180,320)
+  paintLight(g,180,320,phase,changing)
+  ctx.clearRect(0,0,w,h)
+  ctx.drawImage(texture,0,h*.01,w,h*.96)
+  requestAnimationFrame(draw)
+ }
+ requestAnimationFrame(draw)
 }
 
-// One orbit per gesture, timed to the garment flight and video handoff.
+// One selected effect per gesture, timed to the garment flight and video handoff.
 function scatterFabric(id,axis,dir,delay=0){
  const stage=room.querySelector('.stage')
  if(!stage||reduce.matches)return
+ stage.querySelector('.swipe-dust')?.finish?.()
  stage.querySelector('.swipe-dust')?.remove()
  const layer=document.createElement('canvas')
  layer.className='swipe-dust'
@@ -99,7 +163,31 @@ function scatterFabric(id,axis,dir,delay=0){
  if(!ctx)return
  stage.append(layer)
  ctx.scale(ratio,ratio)
- const drawGlow=fabricGlow(ctx,w,h)
+ layer.dataset.effect=effectChoice
+ if(effectChoice==='Glow')return runGlow(layer,ctx,w,h,delay)
+ const render=fabricOrbit(ctx,w,h,id,axis,dir)
+ const start=performance.now()+delay
+ // Extend the middle of the sweep, preserving its velocity and the original fade.
+ const hold=.64
+ const rate=1.65-1.3*hold
+ let released=null
+ function draw(now){
+  if(!layer.isConnected)return
+  const elapsed=(now-start)/660
+  const waiting=finishDress||pendingLook||playback?.pending!=null
+  if(!waiting&&released===null)released=Math.max(hold,elapsed)
+  const extra=Math.max(0,(released??elapsed)-hold)
+  const t=elapsed-extra
+  if(t>=1||room.hidden||reduce.matches){layer.remove();return}
+  requestAnimationFrame(draw)
+  if(t<=0)return
+  ctx.clearRect(0,0,w,h)
+  render(elapsed,t,extra*rate)
+ }
+ requestAnimationFrame(draw)
+}
+
+function fabricOrbit(ctx,w,h,id,axis,dir){
  const [center,span]=group(id)==='Tops'?[.335,.19]:group(id)==='Bottoms'?[.614,.31]:[.495,.37]
  const size=Math.min(w/390,h/700)
  const radius=Math.min(w*.37,h*.207)
@@ -133,23 +221,7 @@ function scatterFabric(id,axis,dir,delay=0){
   ctx.restore()
  }
  // Project the orbit in depth. Fade the far arc where it runs behind the garment.
- const start=performance.now()+delay
- // Extend the middle of the sweep, preserving its velocity and the original fade.
- const hold=.64
- const rate=1.65-1.3*hold
- let released=null
- function draw(now){
-  if(!layer.isConnected)return
-  const elapsed=(now-start)/660
-  const waiting=finishDress||pendingLook||playback?.pending!=null
-  if(!waiting&&released===null)released=Math.max(hold,elapsed)
-  const extra=Math.max(0,(released??elapsed)-hold)
-  const t=elapsed-extra
-  if(t>=1||room.hidden||reduce.matches){layer.remove();return}
-  requestAnimationFrame(draw)
-  if(t<=0)return
-  ctx.clearRect(0,0,w,h)
-  drawGlow(elapsed,t)
+ return (elapsed,t,rotation)=>{
   const travel=t*(1.65-.65*t)
   const spin=axis==='x'?-dir:dir
   for(const ring of rings){
@@ -159,7 +231,7 @@ function scatterFabric(id,axis,dir,delay=0){
    const opacity=ring.power*Math.min(1,life*6)*Math.min(1,(1-life)*3.4)
    const rx=radius*ring.width*(.87+.16*travel)
    const cy=h*(center+span*(ring.level*1.25+(axis==='y'?dir:0)*(travel-.48)*.23))
-   const head=ring.angle+spin*(travel+extra*rate)*.92
+   const head=ring.angle+spin*(travel+rotation)*.92
    function point(lag){
     const a=turn*(head-spin*lag*.86)
     const x=Math.cos(a),z=Math.sin(a)
@@ -195,5 +267,4 @@ function scatterFabric(id,axis,dir,delay=0){
    }
   }
  }
- requestAnimationFrame(draw)
 }

@@ -4,12 +4,12 @@ const sparkle='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 8 8 
 effects.innerHTML=`<button id="fx-toggle" aria-label="Effects" aria-controls="fx-panel">${sparkle}</button>
 <div id="fx-panel" role="group" aria-label="Try-on effects">
 <div class="fx-head">${sparkle}Effects<button id="fx-close" aria-label="Collapse effects"><svg viewBox="0 0 20 20"><path d="M4 4L16 16M16 4L4 16"/></svg></button></div>
-<div class="fx-options">${['Crystal','Orbit'].map(name=>`<button class="fx-choice" data-effect="${name}"><canvas aria-hidden="true" width="300" height="270"></canvas>${name}</button>`).join('')}</div>
+<div class="fx-options">${['Orbit','Glow'].map(name=>`<button class="fx-choice" data-effect="${name}"><canvas aria-hidden="true" width="300" height="270"></canvas>${name}</button>`).join('')}</div>
 </div>`
 document.body.append(effects)
 const fxPanel=effects.querySelector('#fx-panel'),fxToggle=effects.querySelector('#fx-toggle')
 const compactFX=matchMedia('(max-width:1010px)')
-let effectChoice=localStorage.getItem('tbEffect')==='Orbit'?'Orbit':'Crystal'
+let effectChoice=localStorage.getItem('tbEffect')==='Glow'?'Glow':'Orbit'
 function markChoice(){
  for(const b of effects.querySelectorAll('[data-effect]'))b.setAttribute('aria-pressed',b.dataset.effect===effectChoice)
 }
@@ -60,13 +60,13 @@ document.addEventListener('keydown',e=>{
 },true)
 for(const tile of effects.querySelectorAll('canvas')){
  const ctx=tile.getContext('2d')
- const ice=tile.parentElement.dataset.effect==='Crystal'
+ const soft=tile.parentElement.dataset.effect==='Glow'
  const bg=ctx.createRadialGradient(150,145,0,150,145,200)
- bg.addColorStop(0,ice?'#3c4565':'#5c422c');bg.addColorStop(1,ice?'#0c0e1d':'#171212')
+ bg.addColorStop(0,soft?'#3c4565':'#5c422c');bg.addColorStop(1,soft?'#0c0e1d':'#171212')
  ctx.fillStyle=bg;ctx.fillRect(0,0,300,270)
- if(ice){
-  ctx.translate(150,-14);ctx.scale(1.18,.95);ctx.translate(-150,0)
-  crystalRenderer(ctx,300,300,'Suits')(.46,.56)
+ if(soft){
+  ctx.translate(-28,-120);ctx.scale(2,1.7)
+  paintLight(ctx,180,320,.48,true)
  }else{
   ctx.translate(150,131);ctx.rotate(-.18)
   ctx.shadowColor='#f4b564';ctx.shadowBlur=9
