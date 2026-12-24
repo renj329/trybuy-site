@@ -37,7 +37,7 @@ function beginTrail(id,axis,dir){
  ],{duration:760,iterations:Infinity,easing:'ease-in-out'})
 }
 
-// One burst per gesture. Offset the entry burst to meet the flying garment.
+// One orbit per gesture, timed to the garment flight and video handoff.
 function scatterFabric(id,axis,dir,delay=0){
  const stage=room.querySelector('.stage')
  if(!stage||reduce.matches)return
@@ -87,9 +87,17 @@ function scatterFabric(id,axis,dir,delay=0){
  }
  // Project the orbit in depth. Fade the far arc where it runs behind the garment.
  const start=performance.now()+delay
+ // Extend the middle of the sweep, preserving its velocity and the original fade.
+ const hold=.64
+ const rate=1.65-1.3*hold
+ let released=null
  function draw(now){
   if(!layer.isConnected)return
-  const t=(now-start)/660
+  const elapsed=(now-start)/660
+  const waiting=finishDress||pendingLook||playback?.pending!=null
+  if(!waiting&&released===null)released=Math.max(hold,elapsed)
+  const extra=Math.max(0,(released??elapsed)-hold)
+  const t=elapsed-extra
   if(t>=1||room.hidden||reduce.matches){layer.remove();return}
   requestAnimationFrame(draw)
   if(t<=0)return
@@ -103,7 +111,7 @@ function scatterFabric(id,axis,dir,delay=0){
    const opacity=ring.power*Math.min(1,life*6)*Math.min(1,(1-life)*3.4)
    const rx=radius*ring.width*(.87+.16*travel)
    const cy=h*(center+span*(ring.level+(axis==='y'?dir:0)*(travel-.48)*.23))
-   const head=ring.angle+spin*travel*.92
+   const head=ring.angle+spin*(travel+extra*rate)*.92
    function point(lag){
     const a=turn*(head-spin*lag*.86)
     const x=Math.cos(a),z=Math.sin(a)
@@ -134,7 +142,7 @@ function scatterFabric(id,axis,dir,delay=0){
    for(const d of ring.dust){
     if(d.lag>reach)continue
     const [x,y,z]=point(d.lag)
-    const pulse=.63+.37*Math.sin(d.phase+15*t)
+    const pulse=.63+.37*Math.sin(d.phase+15*elapsed)
     spark(x+d.dx*size,y+size*(d.dy-15*d.lag),d.r*size*pulse,opacity*z*(1-.6*d.lag))
    }
   }
