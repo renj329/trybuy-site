@@ -86,7 +86,6 @@ function scatterFabric(id,axis,dir,delay=0){
   ctx.restore()
  }
  // Project the orbit in depth. Fade the far arc where it runs behind the garment.
- const paintCrystal=effectChoice==="Crystal"?crystalRenderer(ctx,w,h,group(id)):null
  const start=performance.now()+delay
  // Extend the middle of the sweep, preserving its velocity and the original fade.
  const hold=.64
@@ -103,7 +102,6 @@ function scatterFabric(id,axis,dir,delay=0){
   requestAnimationFrame(draw)
   if(t<=0)return
   ctx.clearRect(0,0,w,h)
-  if(paintCrystal){paintCrystal(elapsed,t);return}
   const travel=t*(1.65-.65*t)
   const spin=axis==='x'?-dir:dir
   for(const ring of rings){
@@ -112,7 +110,7 @@ function scatterFabric(id,axis,dir,delay=0){
    if(!life)continue
    const opacity=ring.power*Math.min(1,life*6)*Math.min(1,(1-life)*3.4)
    const rx=radius*ring.width*(.87+.16*travel)
-   const cy=h*(center+span*(ring.level+(axis==='y'?dir:0)*(travel-.48)*.23))
+   const cy=h*(center+span*(ring.level*1.25+(axis==='y'?dir:0)*(travel-.48)*.23))
    const head=ring.angle+spin*(travel+extra*rate)*.92
    function point(lag){
     const a=turn*(head-spin*lag*.86)
