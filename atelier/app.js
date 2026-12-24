@@ -250,7 +250,7 @@ function garmentLayer(img){
  let frame
  try{frame=ctx.getImageData(0,0,w,h)}catch{return img.cloneNode()}
  const px=frame.data
- if(!px[3])return layer
+ if(!px[3])return measureGarment(layer,px)
  const queue=new Uint32Array(w*h)
  let count=0
  function visit(n){
@@ -269,7 +269,54 @@ function garmentLayer(img){
    if(n<w*(h-1))visit(n+w)
  }
  ctx.putImageData(frame,0,0)
+ return measureGarment(layer,px)
+}
+// Exclude transparent margins and contain letterboxing from the flying silhouette.
+function measureGarment(layer,px){
+ const {width:w,height:h}=layer
+ let left=w,right=0,top=h,bottom=0
+ for(let y=0;y<h;y++){
+   for(let x=0;x<w;x++){
+     if(px[4*(y*w+x)+3]<=65)continue
+     left=Math.min(left,x);right=Math.max(right,x+1)
+     top=Math.min(top,y);bottom=y+1
+   }
+ }
+ if(right>left&&bottom>top)layer.bounds={left,right,top,bottom}
  return layer
+}
+// Worn left, top, right, hem by product ID in the 120×213 reference frame
+// at 320 ms. Include sleeves and distinguish mini, midi and full lengths.
+const wornBounds=[
+ [31,37,92,106],[34,38,88,119],[40,32,81,119],[35,37,89,107],
+ [33,35,90,108],[35,40,88,108],[38,34,84,119],[38,84,83,204],
+ [36,38,86,84],[36,33,86,117],[38,82,82,121],[39,79,84,204],
+ [35,80,84,175],[38,85,84,194],[40,84,83,119],[39,82,86,204],
+ [31,81,90,189],[39,81,83,118],[37,84,85,173],[39,84,84,201],
+ [36,86,86,123],[33,37,91,124],[33,40,90,170],[33,37,88,171],
+ [37,39,89,172],[35,37,88,121],[31,40,86,171],[30,40,89,191],
+ [26,48,91,141],[36,38,87,127],[36,37,85,172]
+]
+// Waistband width as a fraction of each flat-lay's widest point. A flared
+// hem alone is a poor guide to how far to open the garment at the waist.
+const waistFraction={7:.66,10:.65,11:.57,12:.65,13:.59,14:.69,15:.56,16:.47,17:.61,18:.58,19:.65,20:.52}
+function garmentFit(ghost,r,video,id){
+ const [left,top,right,hem]=wornBounds[id]
+ const b=ghost.bounds
+ const unit=Math.min(r.width/ghost.width,r.height/ghost.height)
+ const cx=r.width/2+(b?(b.left+b.right-ghost.width)*unit/2:0)
+ const cy=r.height/2+(b?(b.top+b.bottom-ghost.height)*unit/2:0)
+ const w=b?(b.right-b.left)*unit:r.width
+ const h=b?(b.bottom-b.top)*unit:r.height
+ // Match the video while still visible, before the last few percent fade out.
+ const waist=waistFraction[id]
+ const targetWidth=waist?Math.min((right-left)*1.10,Math.max(right-left,31/waist)):right-left
+ const width=Math.max(1,targetWidth*video.width/120/w*(group(id)==='Tops'?1.10:1.04))
+ const height=Math.max(1,(hem-top)*video.height/213/h*1.04)
+ // The base model is still centered when the cutout begins fading.
+ const x=video.left+video.width*.51-r.left-cx
+ const y=video.top+video.height*(top+hem)/426-r.top-cy
+ return {cx,cy,width,height,x,y}
 }
 function cardTransition(card,back=false){
  const img=card.querySelector('img')
@@ -301,28 +348,13 @@ function cardTransition(card,back=false){
  }else{
    // Match the garment to the live video's proportions, including short hems.
    const video=room.querySelector('.try-video').getBoundingClientRect()
-   const id=entryCard.id
-   const short=[10,14,17,20].includes(id)
-   const mini=[1,2,6,9,21,25,28,29].includes(id)
-   const [top,hem]=groupName==='Tops'?[.16,id===3?.36:.415]:
-     groupName==='Bottoms'?[.395,short?.565:.91]:[.17,mini?.56:.85]
-   const x=video.left+video.width/2-r.left-r.width/2
-   const y=video.top+video.height*(top+hem)/2-r.top-r.height/2
-   const longBottom=groupName==='Bottoms'&&!short
-   const fit=Math.min(video.height*(hem-top)/r.height*(longBottom?1.1:1),video.height*(longBottom ? .50:.34)/r.width)
-   // Seat the collar or waist first, then finish opening the fabric over the body.
-   const size=Math.max(1.14,fit)*1.10
-   const width=size*(longBottom?1.07:1.12)
-   const height=size*(longBottom?1.02:1.06)
-   // Compensate for the transparent margin above the waistband and petal neckline.
-   const inset=longBottom ? .018 : id===1 ? .026 : 0
-   const targetY=y+(1-fit)*r.height/2-inset*video.height
+   const {cx,cy,width,height,x,y}=garmentFit(ghost,r,video,entryCard.id)
    ghost.style.mixBlendMode='normal'
-   ghost.style.transformOrigin='50% 0'
-   animate(ghost,[{translate:'0px 0px'},{translate:x+'px '+targetY+'px'}],280,0,'cubic-bezier(.23,.1,.25,1)')
-   animate(ghost,[{scale:'1 1'},{scale:width+' '+height}],350,0,'cubic-bezier(.24,.12,.36,.94)')
+   ghost.style.transformOrigin=cx+'px '+cy+'px'
+   animate(ghost,[{translate:'0px 0px'},{translate:x+'px '+y+'px'}],280,0,'cubic-bezier(.23,.1,.25,1)')
+   animate(ghost,[{scale:'1 1'},{scale:width+' '+height}],350,0,'cubic-bezier(.24,.12,.32,1)')
    // Finish fading while the garment is still expanding, independent of buffering.
-   scatterFabric(id,'y',-1,150)
+   scatterFabric(entryCard.id,'y',-1,150)
    animate(ghost,hide,140,210,'cubic-bezier(.4,0,.4,1)')
  }
  if(back){
