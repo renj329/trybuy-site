@@ -1,0 +1,35 @@
+#effects{
+ position:fixed;z-index:12;top:max(3dvh,calc(50dvh - 465px));left:calc(50% + 239px);
+ font-family:Noto,sans-serif;color:#21221f
+}
+#effects button{display:flex;align-items:center;justify-content:center}
+#fx-toggle,#fx-panel{
+ background:linear-gradient(140deg,#ffffffed,#fafafad9);
+ border:1px solid #fff;box-shadow:0 12px 34px #17172b16,inset 0 1px 3px #fff;
+ -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)
+}
+#fx-toggle{width:42px;height:42px;border-radius:50%}
+#fx-panel{width:242px;border-radius:26px;padding:15px}
+#fx-panel .fx-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:0 2px 12px}
+#effects svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#fx-close{margin-left:auto;border-radius:50%;background:#191d170b;width:30px;height:30px}
+#fx-close svg{width:15px;height:15px}
+.fx-options{display:flex;gap:10px}
+.fx-choice{position:relative;flex-direction:column;gap:6px;font-weight:500;font-size:12px;width:100px;border-radius:16px}
+.fx-choice canvas{width:100px;height:90px;border-radius:16px;display:block}
+.fx-choice[aria-pressed=true] canvas{outline:1.5px solid #272727;outline-offset:2px}
+.fx-choice[aria-pressed=true]::after{content:'✓';display:grid;place-items:center;position:absolute;top:6px;right:6px;background:white;color:#1a1c1c;width:17px;height:17px;border-radius:50%;font-size:11px;font-weight:700}
+.fx-choice[aria-pressed=true]{font-weight:700}
+#effects:has(#fx-panel:not([hidden])) #fx-toggle{display:none}
+body:has(#overlay:not([hidden])) #effects,body:has(#room:not([hidden]) .photo) #effects{display:none}
+@media(max-width:1010px){
+ #effects{top:var(--fx-top);right:var(--fx-right);left:auto}
+ #fx-toggle{margin-left:auto}
+ #effects:has(#fx-panel:not([hidden])){right:var(--fx-edge)}
+ body:has(#home:not([hidden])) #fx-toggle{width:36px;height:36px}
+ body:has(#home:not([hidden])):not(:has(.motion-entry)) #effects{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #fx-panel:not([hidden]){animation:fx-open .18s ease-out;transform-origin:top right}
+ @keyframes fx-open{from{opacity:0;transform:translateY(-4px) scale(.96)}}
+}
