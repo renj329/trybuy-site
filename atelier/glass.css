@@ -165,3 +165,20 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 #room.motion .rail .chip{flex:0 0 140px}
 
 #room:not(.motion) .stage .model.playing{background:transparent;filter:none}
+
+/* Both fitting modes share a single video stage and the same bottom inset. */
+#room .room-modes{
+  position:absolute;bottom:calc(var(--bot) + 80px);left:50%;translate:-50% 0;
+  margin:0;padding:0;gap:8px;overflow:visible;
+}
+#room .room-modes button{position:relative}
+#room .room-modes button::after{content:"";position:absolute;inset:-6px 0;border-radius:inherit}
+#room .room-modes .active{background:#191d17}
+#room .room-modes + .rail{padding-top:10px}
+#room .rail .item-summary{width:100%;flex:1 1 auto;min-width:0;outline:2px solid #fff;outline-offset:-1px}
+#room .item-summary span{min-width:0}
+#room .item-summary small{color:#63665f}
+#room:has(.room-modes) .stage{bottom:calc(var(--bot) + 112px)}
+#room:has(.room-modes) .actions{bottom:calc(var(--bot) + 112px)}
+#room:has(.room-modes) [data-a="Buy"] .round{background:#191d17}
+#room:has(.room-modes) [data-a="Buy"] .glyph{filter:brightness(0) invert(1)}

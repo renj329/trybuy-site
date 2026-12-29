@@ -54,21 +54,49 @@ function adjacent(dir,axis='y'){
   const ids=choices(group(current))
   return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
 }
+let roomMode='try-on'
+function modeButtons(){
+  if(cam)return ''
+  return `<div class="tabs room-modes" role="group" aria-label="Fitting mode">
+    <button data-a="mode:try-on">Try-on</button>
+    <button data-a="mode:styling">Styling</button>
+  </div>`
+}
 function updateRail(){
   const rail=room.querySelector('.rail')
   last[group(current)]=current
+  const modes=room.querySelector('.room-modes')
+  if(modes){
+    for(const button of modes.children){
+      const selected=button.dataset.a==='mode:'+roomMode
+      button.classList.toggle('active',selected)
+      button.setAttribute('aria-pressed',String(selected))
+    }
+  }
   const track=document.createElement('div')
   track.className='rail-track'
   rail.replaceChildren(track)
+  if(modes&&roomMode==='try-on'){
+    const [name,key,price,category,,color]=products[current]
+    track.innerHTML=`<button class="chip item-summary" data-a="details" aria-haspopup="dialog">
+      ${img(key)}<span>${name}<small>${color} · ${category} · ¥${price}</small></span>${icon('chevron-right')}
+    </button>`
+    rail.scrollLeft=0
+    return
+  }
   track.innerHTML=categories.map(c=>{
     const i=last[c]??bag.find(j=>group(j)===c)
     const thumb=i!=null?img(products[i][1]):c==='Tops'?img('658ac'):'<img alt="" src="'+(c==='Bottoms'?'2b501':'d7643')+'.png">'
     return '<button class=chip aria-pressed="'+(group(current)===c)+'" data-a="pick:'+c+'">'+thumb+'<span>'+c+'<small>'+(i!=null?products[i][0]:'Select')+'</small></span>'+icon('chevron-right')+'</button>'
   }).join('')
-  const range=rail.scrollWidth-rail.clientWidth
-  const index=categories.indexOf(group(current))
-  rail.scrollLeft=range*index/(categories.length-1)
+  alignCategory()
 }
+function alignCategory(){
+  const rail=room.querySelector('.rail')
+  const selected=rail?.querySelector('.chip[aria-pressed=true]')
+  if(selected)rail.scrollLeft=selected.offsetLeft-(rail.clientWidth-selected.offsetWidth)/2
+}
+new ResizeObserver(alignCategory).observe(main)
 function toggleRoom(i,b){
   const avatar=home.querySelector('.avatar'),add=!bag.includes(i)
   if(add)bag.unshift(i)
@@ -205,7 +233,7 @@ function attachClip(node,i,key=videoKey(i),prepared=null,leader=null){
  return v
 }
 
-function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div><div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){cancelLook();finishDress?.();finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div>${modeButtons()}<div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
 if(cam)cameraView()
 else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
@@ -387,6 +415,7 @@ function cardTransition(card,back=false){
 }
 function fromCard(i,card){
  finishEntry?.()
+ roomMode='try-on'
  entryCard={id:i,card}
  home.classList.add('behind-room')
  // Keep the old layout only for measuring the cutout, never for a painted frame.
@@ -428,8 +457,18 @@ function changePage(next){
 }
 document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;finishEntry?.();let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
 case 'page':case 'all':case 'guest':closeSheet();changePage(v||'Closet');break
-case 'filter':filter=v;$('.scroll').scrollTop=0;document.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
+case 'filter':filter=v;$('.scroll').scrollTop=0;home.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
 case 'room':toggleRoom(i,b);break
+case 'mode':{
+ if(v===roomMode)break
+ roomMode=v
+ updateRail()
+ icons()
+ if(!reduce.matches)room.querySelector('.rail-track').animate(
+   [{opacity:.55,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],
+   {duration:180,easing:'ease-out'})
+ break
+}
 case 'savedLook':if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':{
  cam=false
  fromCard(i,b)
@@ -629,7 +668,7 @@ function release(e){
     if(cam){cam=false;stop()}
     openLook(next,null,true)
     move($('.stage'),-Math.sign(dx)*82+'px 0','0 0',380)
-    pulse(room.querySelector('.chip[aria-pressed=true] img'));return
+    pulse(room.querySelector('.item-summary img, .chip[aria-pressed=true] img'));return
   }
 
   move(n,n.style.translate||'0 0','0 0')

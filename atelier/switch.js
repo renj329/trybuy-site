@@ -16,7 +16,7 @@ function beginTrail(id,axis,dir){
  if(!stage||!axis)return
  stage.querySelectorAll('.change-trail').forEach(el=>el.remove())
  const tab=group(id)
- const chip=room.querySelector('[data-a="pick:'+tab+'"]')
+ const chip=room.querySelector('.item-summary, [data-a="pick:'+tab+'"]')
  const t=activeTrail={start:performance.now()}
  if(chip)t.chip=chip.animate(reduce.matches?[{outline:'2px solid #9699a4'},{outline:'2px solid #9699a4'}]:[
   {boxShadow:'inset 0 0 0 1px white,0 3px 18px #24253614'},
