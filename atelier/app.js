@@ -175,7 +175,7 @@ function render(scroll=0){
  const active=home.querySelector('.categories .active')
  if(active)home.querySelector('.categories').scrollLeft=Math.max(0,active.offsetLeft-130)
 }
-let cameraRequest=0,cameraFromHome=false
+let cameraRequest=0
 function stop(){
  ++cameraRequest
  endRecording()
@@ -230,21 +230,62 @@ function model(i,state=last){
 }
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
-function cameraLike(){
+function likeControl(){
  return `<button class="${saved.includes(current)?'liked':''}" data-a="Save"><span class=round>${saved.includes(current)?'<i data-lucide=heart></i>':icon('heart')}</span>${saved.includes(current)?'Liked':'Like'}</button>`
 }
 function refreshActions(){
  const bar=room.querySelector('.actions')
  // Keep the live thumbnail mounted when the selected garment or its Like state changes.
- if(cam)bar.querySelector('[data-a="Save"]').outerHTML=cameraLike()
+ if(!playback)bar.querySelector('[data-a="Save"]').outerHTML=likeControl()
  else bar.innerHTML=actions()
 }
 function actions(){
- if(cam)return `<button data-a="Buy"><span class=round>${icon('shopping-bag')}</span>Buy</button>
- ${cameraLike()}
- ${recordControl()}
- ${btn('Share','share','Share','round camera-share')}`
+ if(!playback)return `<button data-a="Buy"><span class=round>${icon('shopping-bag')}</span>Buy</button>
+ ${likeControl()}
+ ${cam?recordControl():'<button data-a="saveLook"><span class=round>'+icon('download')+'</span>Save</button>'}
+ ${musicControl()}`
  return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
+// The catalog clips are silent. A local track plays only in the fitting room.
+const soundtrack=new Audio()
+soundtrack.loop=true
+function musicControl(){
+ const playing=!soundtrack.paused
+ return `<button class="round room-music" data-a="music" aria-label="${playing?'Pause music':soundtrack.src?'Resume music':'Choose music'}" aria-pressed="${playing}">${icon('music')}${soundtrack.src&&!playing?'<span class="muted-slash"></span>':''}</button>`
+}
+function syncMusic(){
+ const button=room.querySelector('.room-music')
+ if(button){button.outerHTML=musicControl();icons()}
+}
+soundtrack.onplay=soundtrack.onpause=syncMusic
+function clearMusic(){
+ soundtrack.pause()
+ if(soundtrack.src){URL.revokeObjectURL(soundtrack.src);soundtrack.removeAttribute('src')}
+}
+function toggleMusic(){
+ if(!soundtrack.paused)return soundtrack.pause()
+ const play=()=>soundtrack.play().catch(err=>{
+  if(err.name==='AbortError')return
+  clearMusic();syncMusic();toast('Could not play audio')
+ })
+ if(soundtrack.src)return play()
+ const picker=document.createElement('input')
+ picker.type='file'
+ picker.accept='audio/*'
+ picker.onchange=()=>{
+  if(!picker.files[0]||room.hidden||playback)return
+  soundtrack.src=URL.createObjectURL(picker.files[0])
+  play()
+ }
+ picker.click()
+}
+function saveLook(){
+ const key=videoKey(current)
+ if(!availableLooks.has(key))return download().catch(()=>toast('Could not save image'))
+ const link=document.createElement('a')
+ link.href='looks/'+key+'.mp4'
+ link.download='TryBuy-'+products[current][0]+'.mp4'
+ link.click()
+}
 // Both product entry points resolve to the same clip and clock.
 const availableLooks=new Set(motionLooks.map(o=>o.src))
 
@@ -295,8 +336,9 @@ function attachClip(node,i,key=videoKey(i),prepared=null,leader=null){
  return v
 }
 
-function fit(i,rect,reuse){room.classList.remove('shelf-dragging');cancelLook();finishDress?.();finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div>${modeButtons()}<div class=rail></div>`;updateRail();icons()
+function fit(i,rect,reuse){room.classList.add('shelf-dragging');cancelLook();finishDress?.();finishEntry?.();endPlayback();let token=++run;current=i;for(const j of [adjacent(1),adjacent(-1),adjacent(1,'x'),adjacent(-1,'x')]){const pre=new Image();pre.src=products[j][4]}size='M';closeSheet();home.hidden=true;room.hidden=false;let d=products[i];room.innerHTML=`<div class=stage><div class="model ${['','upper','lower'][zoom]}">${rect?.shared?"":model(i)}</div></div><div class=bar>${btn('back','chevron-left','Back')}${btn('camera','camera','Camera')}</div><div class=actions>${actions()}</div><div class="zoom glass">${['Full','Upper','Lower'].map((v,j)=>'<button data-a="zoom:'+j+'" class="'+(j===zoom?'on':'')+'">'+v+'</button>').join('')}</div>${modeButtons()}<div class=rail></div>`;updateRail();icons()
 if(rect&&!rect.shared&&!reduce.matches)room.querySelector('.model').animate([{opacity:0},{opacity:1}],{duration:200})
+mountShelf(roomMode==='try-on')
 if(cam)cameraView()
 else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
 else if(reuse)room.querySelector('.stage .model').replaceWith(reuse)
@@ -354,8 +396,8 @@ function toggleRecording(){
  if(recordingSince!==null)startRecordPreview(video)
  icons()
 }
-// The shelf and compact controls share a single camera and a single selection.
-function cameraShelf(expanded){
+// Both entrances share one garment list and selection.
+function mountShelf(expanded){
  const ids=[...new Set([current,...bag,...catalog])]
  room.insertAdjacentHTML('beforeend',`
  <button data-a="expand" class="shelf-expand" aria-label="Show garments"></button>
@@ -373,33 +415,44 @@ function cameraShelf(expanded){
   }).join('')}</div>
  </div>`)
  icons()
- settleShelf(expanded)
+ settleShelf(expanded,true)
+ // Measure the final stage before the entry animation targets the garment.
+ void room.offsetHeight
+ room.classList.remove('shelf-dragging')
 }
 function selectPiece(i){
  if(i===current)return
+ if(!cam){
+  swapLook(i,'x',1)
+  scatterFabric(i,'x',1)
+  return
+ }
  current=i
  size='M'
- const shelf=room.querySelector('.camera-shelf')
- shelf.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false')
- const chosen=shelf.querySelector('[data-a="selectPiece:'+i+'"]')
- chosen.setAttribute('aria-pressed','true')
- if(!shelf.inert)revealSelected(shelf,true)
+ syncShelf()
  refreshActions()
  updateRail()
  icons()
  history.replaceState({},'',lookHash(i))
 }
+function syncShelf(){
+ const shelf=room.querySelector('.camera-shelf')
+ if(!shelf)return
+ shelf.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+ shelf.querySelector('[data-a="selectPiece:'+current+'"]').setAttribute('aria-pressed','true')
+ if(!shelf.inert)revealSelected(shelf,true)
+}
 function revealSelected(shelf,animate){
  const chosen=shelf.querySelector('[aria-pressed=true]')
  const items=shelf.querySelector('.shelf-items')
- const left=chosen.offsetLeft-16,right=chosen.offsetLeft+chosen.offsetWidth+16-items.clientWidth
+ const left=chosen.offsetLeft-18,right=chosen.offsetLeft+chosen.offsetWidth+18-items.clientWidth
  const target=Math.max(right,Math.min(left,items.scrollLeft))
  items.scrollTo({left:target,behavior:animate&&!reduce.matches?'smooth':'instant'})
 }
-function settleShelf(expanded){
+function settleShelf(expanded,initial=false){
  const shelf=room.querySelector('.camera-shelf')
  if(!shelf)return
- room.classList.remove('shelf-dragging')
+ if(!initial)room.classList.remove('shelf-dragging')
  room.style.setProperty('--open',expanded?1:0)
  shelf.inert=!expanded
  if(expanded)revealSelected(shelf,false)
@@ -410,8 +463,8 @@ function dragShelf(g,dy){
  if(!shelf)return
  if(g.progress==null){
   const bounds=shelf.getBoundingClientRect()
-  g.distance=bounds.height
-  g.progress=(room.getBoundingClientRect().bottom-bounds.top)/bounds.height
+  g.distance=bounds.height+parseFloat(getComputedStyle(shelf).bottom)+32
+  g.progress=1-new DOMMatrixReadOnly(getComputedStyle(shelf).transform).m42/g.distance
   room.classList.add('shelf-dragging')
  }
  room.style.setProperty('--open',Math.min(1,Math.max(0,g.progress-dy/g.distance)))
@@ -426,7 +479,7 @@ function cameraView(){
  room.querySelector('.stage').hidden=true
  room.querySelector('.zoom').hidden=true
  room.querySelector('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room')+btn('add','plus','Add clothing')
- cameraShelf(roomMode==='try-on'&&cameraFromHome)
+ icons()
  live()
 }
 function cameraMessage(message,retry=false){
@@ -475,6 +528,7 @@ async function live(){
  }
 }
 function suspendCamera(){
+ soundtrack.pause()
  const video=room.querySelector('video.photo')
  if(!cam||room.hidden||!video||video.dataset.state==='error')return
  video.dataset.state='paused'
@@ -489,7 +543,7 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspendCamera()
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){refreshActions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
-function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b></div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
+function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b>${btn('Share','share','Share look')}</div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
 function row(a,ic,t,s=''){return `<button class="sheetrow glass row" data-a="${a}">${icon(ic)}<b>${t}<small>${s}</small></b>${icon('chevron-right')}</button>`}
 function buy(){const [n,k]=products[current];sheet(`<div class="purchase stack"><img class=hero src="${pic(k)}"><div class="row between"><div><b>${n}</b><small>Price at retailer</small></div><button data-a=details>Details ›</button></div>${primary('details','Buy Now')}</div>`)}
 function share(){sheet('<div class="sharing stack"><div class=portrait><div class=model>'+model(current)+'</div></div><div class="row" style="justify-content:center"><div style="text-align:center">'+btn('download','download','Download look')+'<small>'+('Save image')+'</small></div><div style="text-align:center">'+btn('send','share','Share look')+'<small>Share</small></div></div></div>')}
@@ -668,7 +722,7 @@ function fromCard(i,card){
  home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){room.querySelector(".swipe-dust")?.remove();warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){clearMusic();room.querySelector(".swipe-dust")?.remove();warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin
@@ -713,7 +767,7 @@ case 'mode':{
    {duration:180,easing:'ease-out'})
  break
 }
-case 'savedLook':cameraFromHome=false;if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':{
+case 'savedLook':roomMode='try-on';if(snapshots[i])Object.assign(last,snapshots[i]);cam=storeTab==='Camera';openLook(i);break;case 'try':{
  cam=false
  fromCard(i,b)
  break
@@ -729,14 +783,16 @@ case 'collapse':settleShelf(false);break
 case 'expand':settleShelf(true);break
 case 'selectPiece':selectPiece(i);break
 case 'pieceDetails':selectPiece(i);details();break
-case 'camera':cameraFromHome=!home.hidden;if(cameraFromHome){roomMode='try-on';current=bag[0]??catalog[0];}cam=!cam;if(!cam)stop();openLook(current);break
+case 'camera':if(!home.hidden){roomMode='try-on';current=bag[0]??catalog[0];}cam=!cam;if(!cam)stop();openLook(current);break
 case 'live':await live();break
+case 'music':toggleMusic();break
+case 'saveLook':saveLook();break
 case 'record':toggleRecording();break
 case 'Save':save(current);if(cam){localStorage.tbCamera=JSON.stringify([...new Set([...JSON.parse(localStorage.tbCamera||'[]'),current])])}break
 case 'zoom':zoom=i;room.querySelector('.stage .model').className='model '+['','upper','lower'][i];document.querySelectorAll('.zoom button').forEach((n,j)=>n.classList.toggle('on',i===j));break
 case 'pick':picker(v);break
 case 'store':storeTab=v;render();break;case 'balance':sheet('<h2>Balance</h2><p>¥0.00</p>'+primary('close','Done'));break;case 'wear':
- if(cam&&room.querySelector('.camera-shelf')){
+ if(room.querySelector('.camera-shelf')&&!playback&&!room.hidden){
   selectPiece(i)
   closeSheet()
   break
@@ -800,6 +856,7 @@ function swapLook(id,axis,dir){
  current=id;size='M'
  function refresh(){
   history.replaceState({},'',lookHash(current))
+  syncShelf()
   refreshActions()
   updateRail();icons()
  }
@@ -863,7 +920,7 @@ main.addEventListener('click',e=>{
 },true)
 let ignoreClickUntil=0
 main.addEventListener('pointerdown',e=>{
-  const n=e.target.closest('.stage,.handle,.photo,#room .rail,.camera-shelf,.shelf-expand,.photo~.room-modes')
+  const n=e.target.closest('.stage,.handle,.photo,#room .rail,.camera-shelf,.shelf-expand,#room .room-modes')
   if(!n||!e.isPrimary)return
   finishEntry?.()
   if(n.matches('.stage')){
@@ -871,7 +928,7 @@ main.addEventListener('pointerdown',e=>{
   }
   room.querySelectorAll('[data-retiring]').forEach(el=>el.remove())
   drag={n,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
-  if(cam&&!n.matches('.handle')){
+  if(!playback&&!n.matches('.handle,.stage')){
     drag.shelf=room.querySelector('.camera-shelf')
     drag.expanded=drag.shelf&&!drag.shelf.inert
     drag.items=e.target.closest('.shelf-items')
@@ -927,7 +984,8 @@ function release(e){
       const commit=!cancel&&(Math.abs(dy)>46||Math.abs(dy)>18&&dt<230)
       settleShelf(commit?dy<0:g.expanded)
     }else if(!cancel&&!g.expanded&&n.matches('.rail,.photo')&&(Math.abs(dx)>48||Math.abs(dx)>22&&dt<210)){
-      selectPiece(categoryStep(-Math.sign(dx)))
+      if(cam)selectPiece(categoryStep(-Math.sign(dx)))
+      else swipeLook('x',Math.sign(dx))
     }
     return
   }
@@ -953,7 +1011,7 @@ function dismiss(){
 // Wheel and trackpad users can also move between the two resting positions.
 let lastShelfWheel=0
 room.addEventListener('wheel',e=>{
- if(!cam||room.inert||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return
+ if(!room.querySelector('.camera-shelf')||room.inert||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return
  const now=performance.now()
  if(now-lastShelfWheel>170)settleShelf(e.deltaY<0)
  lastShelfWheel=now
