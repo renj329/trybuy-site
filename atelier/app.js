@@ -175,9 +175,16 @@ function render(scroll=0){
  const active=home.querySelector('.categories .active')
  if(active)home.querySelector('.categories').scrollLeft=Math.max(0,active.offsetLeft-130)
 }
+let cameraRequest=0
 function stop(){
+ ++cameraRequest
  endRecording()
- stream?.getTracks().forEach(t=>t.stop());stream=null
+ const control=room.querySelector('.recording')
+ if(control){control.outerHTML=recordControl();icons()}
+ stream?.getTracks().forEach(t=>t.stop())
+ stream=null
+ const video=room.querySelector('video.photo')
+ if(video)video.srcObject=null
 }
 // Model sheet registration: width, waist, sole, left wrist, right wrist.
 const anchors={
@@ -303,7 +310,7 @@ function endRecording(){
  recordingSince=null
 }
 function toggleRecording(){
- if(!cam)return
+ if(!cam||!room.querySelector('video.photo[data-state="live"]'))return
  if(recordingSince!==null)endRecording()
  else{
   recordingSince=performance.now()
@@ -315,8 +322,76 @@ function toggleRecording(){
  room.querySelector('.record').outerHTML=recordControl()
  icons()
 }
-function cameraView(){stop();room.querySelector('.photo')?.remove();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
-async function live(){if(recordingSince!==null)return;if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden||recordingSince!==null){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
+function cameraView(){
+ stop()
+ room.insertAdjacentHTML('afterbegin',`
+  <video class="photo" aria-label="Front camera preview" autoplay muted playsinline></video>
+  <div class="camera-status" role="status"><span></span>
+    <button class="glass" data-a="live" hidden>Try again</button>
+  </div>`)
+ room.querySelector('.stage').hidden=true
+ room.querySelector('.zoom').hidden=true
+ room.querySelector('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room')+btn('add','plus','Add clothing')
+ icons()
+ live()
+}
+function cameraMessage(message,retry=false){
+ const status=room.querySelector('.camera-status')
+ status.hidden=!message
+ status.querySelector('span').textContent=message
+ status.querySelector('button').hidden=!retry
+}
+async function live(){
+ const video=room.querySelector('video.photo')
+ if(!video||!cam||room.hidden||stream||video.dataset.state==='pending')return
+ if(document.hidden){video.dataset.state='paused';return}
+ const request=++cameraRequest
+ const currentView=()=>request===cameraRequest&&video.isConnected&&cam&&!room.hidden
+ function failed(message){
+  if(!currentView())return
+  stop()
+  video.dataset.state='error'
+  cameraMessage(message,true)
+ }
+ video.dataset.state='pending'
+ cameraMessage('Starting camera…')
+ if(!navigator.mediaDevices?.getUserMedia)return failed('Open this page in a browser with camera access.')
+ try{
+  const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false})
+  if(!currentView()){
+   source.getTracks().forEach(track=>track.stop())
+   return
+  }
+  stream=source
+  const track=source.getVideoTracks()[0]
+  if(!track||track.readyState==='ended')return failed('Camera disconnected.')
+  track.onended=()=>failed('Camera disconnected.')
+  video.muted=true
+  video.playsInline=true
+  video.style.transform=track.getSettings?.().facingMode==='environment'?'none':'scaleX(-1)'
+  video.srcObject=source
+  await video.play()
+  if(!currentView())return
+  video.dataset.state='live'
+  cameraMessage('')
+ }catch(error){
+  failed(error.name==='NotAllowedError'
+   ?'Allow camera access in your browser settings, then try again.'
+   :error.name==='NotFoundError'?'No camera found.':'Camera unavailable. Check if another app is using it.')
+ }
+}
+function suspendCamera(){
+ const video=room.querySelector('video.photo')
+ if(!cam||room.hidden||!video||video.dataset.state==='error')return
+ video.dataset.state='paused'
+ stop()
+}
+function resumeCamera(){
+ if(!document.hidden&&room.querySelector('video.photo[data-state="paused"]'))live()
+}
+window.addEventListener('pagehide',suspendCamera)
+window.addEventListener('pageshow',resumeCamera)
+document.addEventListener('visibilitychange',()=>document.hidden?suspendCamera():resumeCamera())
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
@@ -757,11 +832,6 @@ function dismiss(){
 }
 main.addEventListener('pointerup',release)
 main.addEventListener('pointercancel',release)
-window.addEventListener('pagehide',()=>{
- stop()
- if(cam&&!room.hidden)cameraView()
- if(room.querySelector('.recording')){room.querySelector('.recording').outerHTML=recordControl();icons()}
-})
 document.onkeydown=e=>{if(e.key==='Escape'){if(!overlay.hidden)closeSheet();else if(!room.hidden)leave()}}
 if(location.hash==='#bottoms')filter='Bottoms'
 if(location.hash==='#suits')filter='Suits'
