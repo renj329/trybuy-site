@@ -230,9 +230,18 @@ function model(i,state=last){
 }
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
+function cameraLike(){
+ return `<button class="${saved.includes(current)?'liked':''}" data-a="Save"><span class=round>${saved.includes(current)?'<i data-lucide=heart></i>':icon('heart')}</span>${saved.includes(current)?'Liked':'Like'}</button>`
+}
+function refreshActions(){
+ const bar=room.querySelector('.actions')
+ // Keep the live thumbnail mounted when the selected garment or its Like state changes.
+ if(cam)bar.querySelector('[data-a="Save"]').outerHTML=cameraLike()
+ else bar.innerHTML=actions()
+}
 function actions(){
  if(cam)return `<button data-a="Buy"><span class=round>${icon('shopping-bag')}</span>Buy</button>
- <button class="${saved.includes(current)?'liked':''}" data-a="Save"><span class=round>${saved.includes(current)?'<i data-lucide=heart></i>':icon('heart')}</span>${saved.includes(current)?'Liked':'Like'}</button>
+ ${cameraLike()}
  ${recordControl()}
  ${btn('Share','share','Share','round camera-share')}`
  return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
@@ -293,8 +302,27 @@ else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
 else if(reuse)room.querySelector('.stage .model').replaceWith(reuse)
 else attachClip(room.querySelector('.stage .model'),i)
 }
-// The selfie prototype simulates the recording state without capturing user media.
-let recordingSince=null,recordTimer
+// The selfie prototype previews camera frames without storing footage.
+let recordingSince=null,recordTimer,cancelRecordPreview
+function startRecordPreview(video){
+ const canvas=room.querySelector('.record-face')
+ const ctx=canvas.getContext('2d')
+ canvas.style.transform=video.style.transform
+ const useVideoFrames=typeof video.requestVideoFrameCallback==='function'
+ let frame
+ function draw(){
+  const w=video.videoWidth,h=video.videoHeight,side=Math.min(w,h)
+  if(side&&video.readyState>=2){
+   ctx.drawImage(video,(w-side)/2,(h-side)/2,side,side,0,0,canvas.width,canvas.height)
+  }
+  frame=useVideoFrames?video.requestVideoFrameCallback(draw):requestAnimationFrame(draw)
+ }
+ cancelRecordPreview=()=>{
+  if(useVideoFrames)video.cancelVideoFrameCallback(frame)
+  else cancelAnimationFrame(frame)
+ }
+ draw()
+}
 function elapsed(){
  const total=Math.floor((performance.now()-recordingSince)/1000)
  return [Math.floor(total/60),total%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -302,15 +330,18 @@ function elapsed(){
 function recordControl(){
  if(recordingSince===null)return `<button data-a="record" class="record"><span class=round>${icon('video')}</span>Record</button>`
  return `<button data-a="record" aria-label="Stop recording" class="record recording">
- <span class="record-avatar"><span class="record-face" style="background-image:url(${avatar()})"></span><span class="stop-mark"></span></span>
+ <span class="record-avatar"><canvas class="record-face" width="108" height="108" aria-hidden="true"></canvas><span class="stop-mark"></span></span>
  <span class="record-time" role="timer">${elapsed()}</span></button>`
 }
 function endRecording(){
+ cancelRecordPreview?.()
+ cancelRecordPreview=null
  clearInterval(recordTimer)
  recordingSince=null
 }
 function toggleRecording(){
- if(!cam||!room.querySelector('video.photo[data-state="live"]'))return
+ const video=room.querySelector('video.photo[data-state="live"]')
+ if(!cam||!video)return
  if(recordingSince!==null)endRecording()
  else{
   recordingSince=performance.now()
@@ -320,6 +351,7 @@ function toggleRecording(){
   },250)
  }
  room.querySelector('.record').outerHTML=recordControl()
+ if(recordingSince!==null)startRecordPreview(video)
  icons()
 }
 // The shelf and compact controls share a single camera and a single selection.
@@ -352,7 +384,7 @@ function selectPiece(i){
  const chosen=shelf.querySelector('[data-a="selectPiece:'+i+'"]')
  chosen.setAttribute('aria-pressed','true')
  if(!shelf.inert)revealSelected(shelf,true)
- room.querySelector('.actions').innerHTML=actions()
+ refreshActions()
  updateRail()
  icons()
  history.replaceState({},'',lookHash(i))
@@ -454,7 +486,7 @@ function resumeCamera(){
 window.addEventListener('pagehide',suspendCamera)
 window.addEventListener('pageshow',resumeCamera)
 document.addEventListener('visibilitychange',()=>document.hidden?suspendCamera():resumeCamera())
-function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
+function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){refreshActions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
 function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b></div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
@@ -768,7 +800,7 @@ function swapLook(id,axis,dir){
  current=id;size='M'
  function refresh(){
   history.replaceState({},'',lookHash(current))
-  room.querySelector('.actions').innerHTML=actions()
+  refreshActions()
   updateRail();icons()
  }
  refresh()
