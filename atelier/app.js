@@ -49,6 +49,19 @@ function savedPage(){let ids=storeTab==='Model'?saved:JSON.parse(localStorage.tb
 const categories=['Tops','Bottoms','Suits']
 
 const group=i=>products[i][3]
+// Outwear has its own picker, but uses the same upper-body video slot as Top.
+const stylingSlots=['Top','Bottom','Outwear','Suit']
+function slot(i){
+ if(i===0||i===4)return 'Outwear'
+ return {Tops:'Top',Bottoms:'Bottom',Suits:'Suit'}[group(i)]
+}
+function slotItems(c){
+ return [...new Set([...bag,...catalog])].filter(i=>slot(i)===c)
+}
+function slotSelection(c){
+ const id=last[{Top:'Tops',Outwear:'Tops',Bottom:'Bottoms',Suit:'Suits'}[c]]
+ return id!=null&&slot(id)===c?id:bag.find(i=>slot(i)===c)
+}
 const bag=JSON.parse(localStorage.tbRoom||'[]').filter(i=>products[i])
 const last={}
 function choices(c){
@@ -58,12 +71,16 @@ function target(c){
   return last[c]??bag.find(i=>group(i)===c)??({Tops:8,Bottoms:11,Suits:21})[c]
 }
 function categoryStep(dir){
+  if(roomMode==='styling'&&!playback){
+    const next=stylingSlots[(stylingSlots.indexOf(slot(current))+dir+stylingSlots.length)%stylingSlots.length]
+    return slotSelection(next)??slotItems(next)[0]
+  }
   return target(categories[(categories.indexOf(group(current))+dir+categories.length)%categories.length])
 }
 function adjacent(dir,axis='y'){
   // A leftward gesture advances the rail. Vertical gestures browse the active tab.
   if(axis==='x')return categoryStep(dir)
-  const ids=choices(group(current))
+  const ids=roomMode==='styling'&&!playback?slotItems(slot(current)):choices(group(current))
   return ids[(ids.indexOf(current)+dir+ids.length)%ids.length]
 }
 let roomMode='try-on'
@@ -78,6 +95,10 @@ function updateRail(){
   last[group(current)]=current
   const modes=room.querySelector('.room-modes')
   if(modes){
+    rail.onscroll=null
+    rail.classList.remove('more-right')
+    modes.dataset.mode=roomMode
+    rail.classList.toggle('styling-rail',roomMode==='styling')
     for(const button of modes.children){
       const selected=button.dataset.a==='mode:'+roomMode
       button.classList.toggle('active',selected)
@@ -88,11 +109,29 @@ function updateRail(){
   track.className='rail-track'
   rail.replaceChildren(track)
   if(modes&&roomMode==='try-on'){
-    const [name,key,price,category,,color]=products[current]
+    const [name,key,,,,color]=products[current]
     track.innerHTML=`<button class="chip item-summary" data-a="details" aria-haspopup="dialog">
-      ${img(key)}<span>${name}<small>${color} · ${category} · ¥${price}</small></span>${icon('chevron-right')}
+      ${img(key)}<span>${name}<small>${color} · ${slot(current)}</small></span>${icon('chevron-right')}
     </button>`
     rail.scrollLeft=0
+    return
+  }
+  if(modes){
+    const placeholders={Top:8,Outwear:0}
+    track.innerHTML=stylingSlots.map(c=>{
+      const id=slotSelection(c)
+      const photo=id!=null?img(products[id][1]):c==='Bottom'||c==='Suit'
+        ?'<img alt="" src="'+(c==='Bottom'?'2b501':'d7643')+'.png">'
+        :img(products[placeholders[c]][1])
+      return `<button class="chip" data-a="pick:${c}" aria-haspopup="dialog" aria-pressed="${slot(current)===c}">
+        ${photo}<span>${c}<small>${id==null?'Select':products[id][0]}</small></span>${icon('chevron-right')}
+      </button>`
+    }).join('')
+    rail.onscroll=()=>{
+      rail.classList.toggle('more-right',rail.scrollWidth-rail.scrollLeft-rail.clientWidth>4)
+    }
+    alignCategory()
+    rail.onscroll()
     return
   }
   track.innerHTML=categories.map(c=>{
@@ -105,7 +144,12 @@ function updateRail(){
 function alignCategory(){
   const rail=room.querySelector('.rail')
   const selected=rail?.querySelector('.chip[aria-pressed=true]')
-  if(selected)rail.scrollLeft=selected.offsetLeft-(rail.clientWidth-selected.offsetWidth)/2
+  if(selected){
+    if(rail.classList.contains('styling-rail')){
+      const left=selected.previousElementSibling?.offsetLeft??16
+      rail.scrollLeft=Math.max(left-16,selected.offsetLeft+selected.offsetWidth+16-rail.clientWidth)
+    }else rail.scrollLeft=selected.offsetLeft-(rail.clientWidth-selected.offsetWidth)/2
+  }
 }
 new ResizeObserver(alignCategory).observe(main)
 function toggleRoom(i,b){
@@ -138,9 +182,14 @@ function toggleRoom(i,b){
 function picker(c){
   sheet(`<div class=picker><header>${btn('close','chevron-left','Back')}<label class=field>${icon('search')}<input type=search placeholder="Search for items"></label>${btn('add','plus','Add clothing')}</header><div class=grid></div></div>`)
   const input=$('.picker input')
+  input.setAttribute('aria-label','Search for items')
+  const idsForSlot=stylingSlots.includes(c)?slotItems(c):choices(c)
+  const grid=$('.picker .grid')
   const update=()=>{
-    const ids=choices(c).filter(i=>products[i][0].toLowerCase().includes(input.value.trim().toLowerCase()))
-    $('.picker .grid').innerHTML=ids.map(i=>'<div class=product><button aria-pressed="'+(i===current)+'" data-a="wear:'+i+'">'+img(products[i][1])+'<b>'+products[i][0]+'</b><small>¥'+products[i][2]+'</small></button></div>').join('')||'<div class=empty>No matches</div>'
+    const query=input.value.trim().toLowerCase()
+    const ids=idsForSlot.filter(i=>[products[i][0],products[i][5]].join(' ').toLowerCase().includes(query))
+    input.closest('article').scrollTop=0
+    grid.innerHTML=ids.map(i=>'<div class=product><button aria-pressed="'+(i===current)+'" data-a="wear:'+i+'">'+img(products[i][1])+'<b>'+products[i][0]+'</b><small>¥'+products[i][2]+'</small></button></div>').join('')||'<div class=empty>No matches</div>'
   }
   input.oninput=update
   update()
@@ -242,7 +291,7 @@ function refreshActions(){
 function actions(){
  if(!playback)return `<button data-a="Buy"><span class=round>${icon('shopping-bag')}</span>Buy</button>
  ${likeControl()}
- ${cam?recordControl():'<button data-a="saveLook"><span class=round>'+icon('download')+'</span>Save</button>'}
+ ${cam?recordControl():saveControl()}
  ${musicControl()}`
  return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 // The catalog clips are silent. A local track plays only in the fitting room.
@@ -278,13 +327,66 @@ function toggleMusic(){
  }
  picker.click()
 }
+let saving=null
+function saveControl(){
+ if(!saving)return '<button data-a="saveLook"><span class=round>'+icon('download')+'</span>Save</button>'
+ return `<button class="saving" data-a="saveLook" aria-label="Cancel video download">
+   <span class="save-ring" style="--progress:${saving.percent}%"><span style="background-image:url(${saving.avatar})"></span></span>
+   <span role="status">${saving.percent}%</span></button>`
+}
+function renderSave(){
+ const button=room.querySelector('[data-a="saveLook"]')
+ if(button){button.outerHTML=saveControl();icons()}
+}
+function cancelSaving(){
+ if(!saving)return
+ clearTimeout(saving.timer)
+ saving.request.abort()
+ saving=null
+ renderSave()
+}
 function saveLook(){
+ if(saving)return cancelSaving()
  const key=videoKey(current)
  if(!availableLooks.has(key))return download().catch(()=>toast('Could not save image'))
  const link=document.createElement('a')
- link.href='looks/'+key+'.mp4'
  link.download='TryBuy-'+products[current][0]+'.mp4'
- link.click()
+ const url='looks/'+key+'.mp4'
+ if(location.protocol==='file:'){link.href=url;link.click();return}
+ const request=new XMLHttpRequest()
+ const task=saving={request,avatar:products[current][4],percent:0}
+ renderSave()
+ function progress(n){
+  if(task!==saving)return
+  task.percent=n
+  const ring=room.querySelector('.save-ring')
+  if(!ring)return
+  ring.style.setProperty('--progress',n+'%')
+  ring.nextElementSibling.textContent=n+'%'
+ }
+ function finish(message){
+  if(task!==saving)return
+  saving=null
+  renderSave()
+  toast(message)
+ }
+ request.open('GET',url)
+ request.responseType='blob'
+ request.timeout=120000
+ request.onprogress=e=>{
+  if(e.lengthComputable&&e.total)progress(Math.min(99,Math.floor(100*e.loaded/e.total)))
+ }
+ request.onerror=request.ontimeout=()=>finish('Could not download video')
+ request.onload=()=>{
+  if(task!==saving)return
+  if(request.status!==200||!request.response?.size)return finish('Could not download video')
+  progress(100)
+  link.href=URL.createObjectURL(request.response)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+  task.timer=setTimeout(()=>finish('Video downloaded'),650)
+ }
+ request.send()
 }
 // Both product entry points resolve to the same clip and clock.
 const availableLooks=new Set(motionLooks.map(o=>o.src))
@@ -543,7 +645,7 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspendCamera()
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){refreshActions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
-function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b>${btn('Share','share','Share look')}</div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
+function details(){let [n,k,p,c,v,color]=products[current];sheet(`<img class=hero src="${pic(k)}"><div class="row between"><h2>${n}</h2><b>¥${p}</b>${!cam&&compactFX.matches?btn('roomEffects','sparkles','Effects'):''}${btn('Share','share','Share look')}</div><p>${color} · ${c}</p><div class=choice>${['XS','S','M','L','XL'].map(s=>'<button class="'+(size===s?'dark':'glass')+'" data-a="size:'+s+'">'+s+'</button>').join('')}</div>${primary('order','Buy Now')}`)}
 function row(a,ic,t,s=''){return `<button class="sheetrow glass row" data-a="${a}">${icon(ic)}<b>${t}<small>${s}</small></b>${icon('chevron-right')}</button>`}
 function buy(){const [n,k]=products[current];sheet(`<div class="purchase stack"><img class=hero src="${pic(k)}"><div class="row between"><div><b>${n}</b><small>Price at retailer</small></div><button data-a=details>Details ›</button></div>${primary('details','Buy Now')}</div>`)}
 function share(){sheet('<div class="sharing stack"><div class=portrait><div class=model>'+model(current)+'</div></div><div class="row" style="justify-content:center"><div style="text-align:center">'+btn('download','download','Download look')+'<small>'+('Save image')+'</small></div><div style="text-align:center">'+btn('send','share','Share look')+'<small>Share</small></div></div></div>')}
@@ -722,7 +824,7 @@ function fromCard(i,card){
  home.classList.remove('behind-room')
 }
 function openLook(i,r,keep=false,reuse){if(!home.hidden){origin=$('.scroll').scrollTop;history.pushState({},'',lookHash(i))}else history.replaceState({},'',lookHash(i));if(!keep)zoom=0;fit(i,r,reuse)}
-function leave(){clearMusic();room.querySelector(".swipe-dust")?.remove();warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
+function leave(){cancelSaving();clearMusic();room.querySelector(".swipe-dust")?.remove();warmEntry();cancelLook();finishDress?.();finishEntry?.();clearTimeout(timer);out.innerText="";closeSheet();run++;cam=false;stop();history.replaceState({},'',location.pathname+location.search)
  if(entryCard&&entryCard.id===current&&entryCard.card.isConnected&&!room.hidden&&!reduce.matches&&filter!=='Saved'&&!room.querySelector('.photo')){
    home.classList.add('behind-room')
    home.querySelector('.scroll').scrollTop=origin
@@ -785,6 +887,7 @@ case 'selectPiece':selectPiece(i);break
 case 'pieceDetails':selectPiece(i);details();break
 case 'camera':if(!home.hidden){roomMode='try-on';current=bag[0]??catalog[0];}cam=!cam;if(!cam)stop();openLook(current);break
 case 'live':await live();break
+case 'roomEffects':closeSheet();expandEffects(true);break
 case 'music':toggleMusic();break
 case 'saveLook':saveLook();break
 case 'record':toggleRecording();break
@@ -931,7 +1034,7 @@ main.addEventListener('pointerdown',e=>{
   if(!playback&&!n.matches('.handle,.stage')){
     drag.shelf=room.querySelector('.camera-shelf')
     drag.expanded=drag.shelf&&!drag.shelf.inert
-    drag.items=e.target.closest('.shelf-items')
+    drag.items=e.target.closest('.shelf-items,.styling-rail')
     drag.scroll=drag.items?.scrollLeft
   }
   if(n.matches('.stage,.handle,.photo'))n.setPointerCapture(e.pointerId)
@@ -983,7 +1086,7 @@ function release(e){
     if(axis==='y'){
       const commit=!cancel&&(Math.abs(dy)>46||Math.abs(dy)>18&&dt<230)
       settleShelf(commit?dy<0:g.expanded)
-    }else if(!cancel&&!g.expanded&&n.matches('.rail,.photo')&&(Math.abs(dx)>48||Math.abs(dx)>22&&dt<210)){
+    }else if(!g.items&&!cancel&&!g.expanded&&n.matches('.rail,.photo')&&(Math.abs(dx)>48||Math.abs(dx)>22&&dt<210)){
       if(cam)selectPiece(categoryStep(-Math.sign(dx)))
       else swipeLook('x',Math.sign(dx))
     }
@@ -1012,6 +1115,12 @@ function dismiss(){
 let lastShelfWheel=0
 room.addEventListener('wheel',e=>{
  if(!room.querySelector('.camera-shelf')||room.inert||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return
+ const row=e.target.closest('.styling-rail,.shelf-items')
+ if(row&&e.shiftKey){
+   row.scrollBy({left:e.deltaY,behavior:reduce.matches?'instant':'smooth'})
+   e.preventDefault()
+   return
+ }
  const now=performance.now()
  if(now-lastShelfWheel>170)settleShelf(e.deltaY<0)
  lastShelfWheel=now

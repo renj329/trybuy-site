@@ -166,23 +166,63 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 
 #room:not(.motion) .stage .model.playing{background:transparent;filter:none}
 
-/* Both fitting modes share a single video stage and the same bottom inset. */
+/* The thumb moves independently of the gesture-driven drawer. */
 #room .room-modes{
-  position:absolute;bottom:calc(var(--bot) + 80px);left:50%;translate:-50% 0;
-  margin:0;padding:0;gap:8px;overflow:visible;
+ position:absolute;left:50%;bottom:calc(var(--bot) + 80px);translate:-50% 0;
+ width:202px;height:38px;margin:0;padding:3px;gap:0;overflow:visible;
+ border-radius:24px;isolation:isolate;pointer-events:auto;
+ background:linear-gradient(150deg,#f4f4f4d9,#ffffff8c),#e7e7e59e;
+ box-shadow:inset .7px 1px 1px #fff,inset -1px -2px 6px #fffc,0 5px 22px #1717130b;
+ backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)
 }
-#room .room-modes button{position:relative}
+#room .room-modes::before{
+ content:"";position:absolute;left:3px;top:3px;width:98px;height:32px;
+ border-radius:20px;background:#fff;box-shadow:0 2px 6px #14161121,0 1px 2px #1416110c;
+ transition:transform 220ms cubic-bezier(.22,.8,.23,1)
+}
+#room .room-modes[data-mode=styling]::before{transform:translateX(100%)}
+#room .room-modes button,#room .room-modes button:not(.active){
+ position:relative;min-width:0;width:50%;height:32px;padding:0;border:0;
+ font-size:12px;line-height:18px;font-weight:500;color:#585d55;
+ background:transparent;box-shadow:none;transition:color .16s ease-out
+}
+#room .room-modes button.active{color:#191d17}
 #room .room-modes button::after{content:"";position:absolute;inset:-6px 0;border-radius:inherit}
-#room .room-modes .active{background:#191d17}
-#room .room-modes + .rail{padding-top:10px}
-#room .rail .item-summary{width:100%;flex:1 1 auto;min-width:0;outline:2px solid #fff;outline-offset:-1px}
+#room .room-modes + .rail{padding-top:9px;--edge:16px}
+#room .rail-track{gap:12px}
+#room:has(.camera-shelf) .rail.styling-rail{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain}
+#room .styling-rail .chip{touch-action:pan-x;flex:0 0 140px}
+#room .room-modes + .rail .chip{height:64px;gap:6px;padding:10px 12px 10px 9px}
+#room .room-modes + .rail .chip img{width:40px;height:40px}
+#room .styling-rail [data-a="pick:Outwear"]{flex-basis:150px}
+#room .styling-rail.more-right{
+ mask-image:linear-gradient(to right,#000 calc(100% - 52px),transparent);
+ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 52px),transparent)
+}
+#room .room-modes + .rail .chip svg{flex:none;width:15px;height:16px;stroke-width:2.2}
+#room .rail .item-summary{width:100%;flex:1 1 auto;min-width:0}
 #room .item-summary span{min-width:0}
-#room .item-summary small{color:#63665f}
-#room:has(.room-modes) .stage{bottom:calc(var(--bot) + 112px)}
-#room:has(.room-modes) .actions{bottom:calc(var(--bot) + 112px)}
+#room .room-modes + .rail .chip small{color:#666b63;margin-top:1px;line-height:18px}
+#room .room-modes + .rail .chip:is(.item-summary,[aria-pressed=true]){outline:2.5px solid white;outline-offset:0}
+#room .room-modes + .rail .chip span{line-height:18px}
+#room .room-modes + .rail .chip{box-shadow:inset 1px 1px 1px #fff,inset -1px -2px 8px #fffd,0 7px 26px #10120e14}
+#room .room-modes + .rail .chip:not([aria-pressed=true]):not(.item-summary){background:#ffffff61}
+#room .photo~.room-modes+.rail .chip{background-color:#ffffffe0}
+#room .photo~.room-modes{background:#f2f2f2de}
+#room .photo~.room-modes+.rail .chip:not([aria-pressed=true]):not(.item-summary){background:#ffffffe0}
 #room:has(.room-modes) [data-a="Buy"] .round{background:#191d17}
 #room:has(.room-modes) [data-a="Buy"] .glyph{filter:brightness(0) invert(1)}
-
+#room .actions .saving{display:flex;flex-direction:column;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.save-ring{
+ display:grid;place-items:center;position:relative;width:44px;height:44px;
+ background:conic-gradient(#191d17 var(--progress),#191d1724 0);
+ border-radius:50%;box-shadow:0 5px 20px #191d171f
+}
+.save-ring>span{width:38px;height:38px;background-size:174% auto;background-position:50% 3.6%;border-radius:50%;border:1.5px solid white;background-color:#f5f5f5}
+@media(prefers-reduced-motion:reduce){#room .room-modes::before{transition:none}}
+@media(max-width:1010px){
+ body:has(#room:not([hidden]) .room-modes) #effects:has(#fx-panel[hidden]){display:none}
+}
 /* Closet: persistent search and two-column product grid. */
 .closet header{height:calc(var(--top) + 36px)}
 .closet-search{height:44px;margin:12px 16px 0;gap:10px;padding:0 14px;background:linear-gradient(155deg,#fff5,#fffb);border:0;box-shadow:inset 1px 1px 1px #fff,0 8px 36px #1112}
@@ -194,12 +234,10 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 .categories .row svg{width:13px;height:13px}
 .closet .grid{gap:19px 3.07cqw;grid-template-columns:repeat(2,minmax(0,1fr))}
 .closet .product{height:auto;min-width:0}
-.closet .product>button:first-child img{margin:4cqw auto 5.4cqw;height:44cqw;flex:none}
-.closet .product .round{right:6px;top:calc(48cqw - 11px)}
+.closet .product>button:first-child img{flex:none}
+.closet .product .round{right:6px}
 .closet .product :is(b,small,.price){max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-left:clamp(5px,3cqw,12px)}
-.closet .product b{font-size:clamp(12px,3.6cqw,15px);line-height:21px}
-.closet .product small{margin-top:2px}
-.closet .price{font-size:16px;line-height:24px;font-weight:700}
+.closet .price{font-weight:700}
 #home .dock{padding-top:40px}
 #home .dock::before{content:'';position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);mask-image:linear-gradient(transparent,#000 55%);-webkit-mask-image:linear-gradient(transparent,#000 55%)}
 #home .dock nav{position:relative}
@@ -207,8 +245,8 @@ main>.fly{background:transparent;box-shadow:none;pointer-events:none;will-change
 
 /* Keep the camera control in the same slot while elapsed time changes. */
 #room .photo~.bar [data-a="add"]{position:absolute;right:0;top:58px}
-#room .photo~.room-modes button:not(.active){background:#ffffffe0}
-#room .photo~.rail .chip{background:#fffc}
+
+
 #room .record{display:flex;flex-direction:column;align-items:center;font-weight:400;white-space:nowrap}
 #room .record .round svg{width:24px;height:24px;stroke-width:1.8}
 .record-avatar{position:relative;height:44px;width:44px;border:2.5px solid #ff3b30;border-radius:50%;display:grid;place-items:center;background:#0005}
@@ -247,7 +285,7 @@ main:has(#room:not([hidden]) .camera-shelf){overflow:clip}
 #room .actions .round svg{width:23px;height:23px;stroke-width:1.65}
 #room .actions .muted-slash{position:absolute;width:24px;height:1.6px;background:currentColor;rotate:45deg;box-shadow:0 -1.5px white}
 #room:has(.camera-shelf) .stage{
- bottom:calc(var(--bot) + 112px + (var(--lift) + 5px)*var(--open));
+ bottom:calc(var(--bot) + 122px + (var(--lift) - 5px)*var(--open));
  transition:bottom var(--settle)
 }
 #room .camera-shelf{
@@ -270,7 +308,7 @@ main:has(#room:not([hidden]) .camera-shelf){overflow:clip}
 #room :is(.rail,.room-modes,.shelf-expand,.camera-shelf)[inert]{pointer-events:none}
 .shelf-grip,.shelf-expand{position:absolute;display:grid;place-items:center;left:50%;width:90px;margin-left:-45px;height:32px;touch-action:none;cursor:grab}
 .shelf-grip{top:-28px}
-.shelf-expand{bottom:calc(var(--bot) + 112px)}
+.shelf-expand{bottom:calc(var(--bot) + 116px)}
 .shelf-grip::before,.shelf-expand::before{content:"";width:32px;height:4px;border-radius:10px;background:#191d1730}
 .photo~.camera-shelf .shelf-grip::before,.photo~.shelf-expand::before{background:#fffc;box-shadow:0 1px 4px #0004}
 .shelf-items{position:relative;display:flex;gap:7px;padding:0 18px;scroll-padding:18px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;border-radius:22px 22px 26px 26px}
@@ -287,9 +325,6 @@ main:has(#room:not([hidden]) .camera-shelf){overflow:clip}
 .shelf-piece b{display:block;line-height:18px;margin:5px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .shelf-piece .shelf-details{display:flex;align-items:center;gap:1px;padding-left:2px;font-size:11px;height:25px;color:#646963}
 .shelf-details svg{width:11px;height:11px}
-@media(max-width:1010px){
- body:has(#room:not([hidden]) .camera-shelf:not([inert])) #effects:has(#fx-panel[hidden]){display:none}
-}
 @media(max-height:710px){
  #room:has(.camera-shelf) .actions{gap:8px}
 }
@@ -302,3 +337,23 @@ main:has(#room:not([hidden]) .camera-shelf){overflow:clip}
 @media(prefers-reduced-motion:reduce){
  #room:has(.camera-shelf) :is(.actions,.rail,.room-modes,.shelf-expand,.camera-shelf,.stage){transition:none}
 }
+/* The same two-column rhythm is used for browsing and choosing a garment. */
+.picker .grid{column-gap:3.07cqw;row-gap:19px}
+.closet .product b,.picker .product b{font-size:clamp(12px,3.8cqw,15px);line-height:21px;letter-spacing:-.15px}
+.closet .product>button:first-child img{margin:5.6cqw auto 6cqw;height:44cqw}
+.closet .product .round{top:calc(49.6cqw - 11px)}
+.closet .product small{margin-top:2px;font-size:12px}
+.closet .price{margin-top:1px;font-size:16px;line-height:23px}
+.picker header{position:sticky;top:0;z-index:1;height:calc(var(--top) + 44px);margin-bottom:27px;background:linear-gradient(#f5f5f5 60%,#f5f5f5dd);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.picker header .round{flex:none}
+.picker header .field{padding:0 14px;gap:10px}
+.picker header .field img{width:18px;height:18px}
+.picker header input{font-size:16px}
+.picker header input::placeholder{font-size:12px;color:#666b63}
+.picker .product{height:auto;min-width:0}
+.picker .product>button:first-child img{height:44cqw;margin:4.6cqw auto 6.6cqw;flex:none}
+.picker .product :is(b,small){text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:100%;padding-inline:clamp(5px,3cqw,12px) 0}
+.picker .product small{margin-top:1px}
+.picker .product button[aria-pressed=true]:after{top:12px}
+.picker .grid{padding-bottom:calc(var(--bot) + 16px)}
+.picker .empty{grid-column:1/-1}
