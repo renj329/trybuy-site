@@ -26,12 +26,24 @@ products.forEach((d,i)=>{
 const catalog=[0,1,2,3,...additions.map((_,j)=>11+(j%2)*10+Math.floor(j/2)),8,9,4,5,6,7,10]
 let saved=JSON.parse(localStorage.tbSaved||'[]'),page='Closet',filter='All',current=8,zoom=0,cam=false,query='',timer,run=0,stream,photo='',size='M',favOnly=false,origin=0,source='',customURL='',front=true
 const glyphs={house:'71e9e',search:'52b8d','user-round':'05dd2',camera:'f0cb6','chevron-left':'ab74a',plus:'1bf2a','shopping-bag':'bf061',heart:'af976',share:'6bdb0'}
-const cat=['All','Tops','Bottoms','Suits','Saved'],icon=n=>glyphs[n]?'<img class=glyph alt="" src="'+glyphs[n]+'.svg">':'<i data-lucide="'+n+'"></i>',icons=()=>lucide.createIcons({attrs:{'aria-hidden':'true'}})
+const cat=['All','Tops','Bottoms','Shoes','Suits','Saved'],icon=n=>glyphs[n]?'<img class=glyph alt="" src="'+glyphs[n]+'.svg">':'<i data-lucide="'+n+'"></i>',icons=()=>lucide.createIcons({attrs:{'aria-hidden':'true'}})
 const btn=(act,n,label,cls='round')=>'<button class="'+cls+'" aria-label="'+label+'" data-a="'+act+'">'+icon(n)+'</button>'
 const img=k=>'<img alt="" src="'+pic(k)+'">',primary=(a,t)=>'<button class=primary data-a="'+a+'">'+t+'</button>',avatar=()=>photo||products[8][4]
 function toast(t){clearTimeout(timer);out.innerText=t;timer=setTimeout(()=>out.innerText='',1900)}
 function list(){return (filter==='Suits'||filter==='Bottoms'?choices(filter):catalog).filter(i=>(page==='Profile'||filter==='Saved'?saved.includes(i):filter==='All'||products[i][3]===filter)&&[products[i][0],products[i][3],products[i][5]].join(' ').toLowerCase().includes(query.toLowerCase().trim()))}
-function cards(ids){if(filter==='Shoes'&&!ids.length)return '<div class=empty><h2>No shoes yet</h2><br>'+primary('add','Add clothing')+'</div>';return (customURL&&page==='Closet'&&filter==='All'?'<div class=product><button data-a=custom><img src='+customURL+'><b>My item</b><small>Photo preview</small></button></div>':'')+ids.map(i=>{let [name,k,price]=products[i];return `<div class=product><button data-a="try:${i}">${img(k)}<b>${name}</b><small>¥${price}</small></button>${btn('room:'+i,bag.includes(i)?'check':'plus',bag.includes(i)?'Remove from fitting room':'Add to fitting room','round '+(bag.includes(i)?'dark':''))}</div>`}).join('')||'<div class="empty stack"><h2>'+(query?'No matches':'No saved looks yet')+'</h2>'+primary('all','Explore closet')+'</div>'}
+function cards(ids){
+ if(filter==='Shoes'&&!ids.length)return '<div class=empty><h2>No shoes yet</h2><br>'+primary('add','Add clothing')+'</div>'
+ const upload=customURL&&page==='Closet'&&filter==='All'?'<div class=product><button data-a=custom><img src='+customURL+'><b>My item</b><small>Photo preview</small></button></div>':''
+ const items=ids.map(i=>{
+  const [name,key,price,category,,color]=products[i]
+  const added=bag.includes(i)
+  return `<div class=product>
+   <button data-a="try:${i}">${img(key)}<b>${name}</b><small>${color} · ${category}</small><strong class="price">¥${price}</strong></button>
+   ${btn('room:'+i,added?'check':'plus',added?'Remove from fitting room':'Add to fitting room','round '+(added?'dark':''))}
+  </div>`
+ }).join('')
+ return upload+items||'<div class="empty stack"><h2>'+(query?'No matches':'No saved looks yet')+'</h2>'+primary('all','Explore closet')+'</div>'
+}
 let storeTab='Model'
 function savedPage(){let ids=storeTab==='Model'?saved:JSON.parse(localStorage.tbCamera||'[]').filter(i=>saved.includes(i));return `<header>${btn('all','chevron-left','Back')}${btn('login','settings','Account')}</header><div class=saved><div class=row><img src="${avatar()}"><div><h2>Saved Items</h2><small>Your favorite pieces, all in one place.</small></div></div><div class=choice><button class=glass data-a=model>My Model</button><button class=glass data-a=balance>Balance</button></div><div class="between row"><b>Saved items</b><small>Recent first</small></div><div class=tabs>${['Model','Camera'].map(t=>'<button class="'+(t===storeTab?'active':'')+'" data-a="store:'+t+'">'+t+' saves</button>').join('')}</div><div class=saved-grid>${ids.map(i=>'<button aria-label="'+products[i][0]+'" data-a="savedLook:'+i+'"><div class=model>'+model(i,snapshots[i]||{})+'</div></button>').join('')}</div>${!ids.length?primary('all','Explore closet'):'<b>One item. Your own preview.</b><p>Open an item to revisit its preview<br>or continue shopping.</p>'}</div>`}
 const categories=['Tops','Bottoms','Suits']
@@ -56,7 +68,6 @@ function adjacent(dir,axis='y'){
 }
 let roomMode='try-on'
 function modeButtons(){
-  if(cam)return ''
   return `<div class="tabs room-modes" role="group" aria-label="Fitting mode">
     <button data-a="mode:try-on">Try-on</button>
     <button data-a="mode:styling">Styling</button>
@@ -134,10 +145,40 @@ function picker(c){
   input.oninput=update
   update()
 }
-function render(scroll=0){warmEntry();endPlayback();home.hidden=false;room.hidden=true;stop();home.innerHTML=`<div class=scroll>${page==='Profile'?savedPage():`<header>${page==='Search'?`${btn('all','chevron-left','Back')}<label class=field>${icon('search')}<input placeholder="Search for items" type=search></label>`:'<h1>Try <img src="bef2c.svg" alt="&"> Buy</h1><button data-a=motion class="glass motion-entry"><i data-lucide=play></i>Motion</button>'}</header>
-${page==='Search'?'':`<div class=tabs>${cat.map(c=>'<button class="'+(filter===c?'active':'')+'" data-a="filter:'+c+'">'+c+'</button>').join('')}</div>`}
-<div class=grid>${cards(list())}</div>`}</div><div class="dock row"><nav>${['Closet','Search','Profile'].map((c,i)=>btn(page==='Profile'&&i===1?'camera':'page:'+c,(page==='Profile'?['house','camera','user-round']:['house','search','user-round'])[i],page==='Profile'&&i===1?'Camera':c,page===c?'on':'')).join('')}</nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`;home.querySelector('nav .on').insertAdjacentHTML('afterbegin','<span class=selection></span>');icons();$('.scroll').scrollTop=scroll;if(page!=='Profile'&&$('.tabs .active'))$('.tabs').scrollLeft=Math.max(0,$('.tabs .active').offsetLeft-130);if(page==='Search'){let q=$('input[type=search]');q.value=query;q.oninput=()=>{query=q.value;$('.grid').innerHTML=cards(list());icons()};if(!scroll)q.focus({preventScroll:true})}}
-function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null}
+function closet(){
+ return `<header><h1>Try <img src="bef2c.svg" alt="&"> Buy</h1></header>
+ <label class="field closet-search">${icon('search')}<input aria-label="Search for clothing" placeholder="Search for clothing" type="search" autocomplete="off"></label>
+ <div class="tabs categories">${cat.map(c=>`<button class="${filter===c?'active':''}" aria-pressed="${filter===c}" data-a="filter:${c}">${c}</button>`).join('')}
+ <button data-a="motion" class="row">${icon('play')}Motion</button></div>
+ <div class=grid>${cards(list())}</div>`
+}
+function render(scroll=0){
+ warmEntry();endPlayback();home.hidden=false;room.hidden=true;stop()
+ const profile=page==='Profile'
+ home.innerHTML=`<div class="scroll ${profile?'':'closet'}">${profile?savedPage():closet()}</div>
+ <div class="dock row"><nav>
+ ${btn('page:Closet','house','Closet',profile?'':'on')}
+ ${btn('camera','camera','Camera','')}
+ ${btn('page:Profile','user-round','Profile',profile?'on':'')}
+ </nav><button class=avatar data-count="${bag.length}" data-a=resume aria-label="Fitting room" style="background-image:url(${avatar()})"></button></div>`
+ home.querySelector('nav .on').insertAdjacentHTML('afterbegin','<span class=selection></span>')
+ icons()
+ $('.scroll').scrollTop=scroll
+ if(profile)return
+ const field=home.querySelector('input[type=search]')
+ field.value=query
+ field.oninput=()=>{
+  query=field.value
+  home.querySelector('.grid').innerHTML=cards(list())
+  icons()
+ }
+ const active=home.querySelector('.categories .active')
+ if(active)home.querySelector('.categories').scrollLeft=Math.max(0,active.offsetLeft-130)
+}
+function stop(){
+ endRecording()
+ stream?.getTracks().forEach(t=>t.stop());stream=null
+}
 // Model sheet registration: width, waist, sole, left wrist, right wrist.
 const anchors={
  7:[384,411,985,87,305],11:[298,401,969,45,250],12:[298,401,969,46,250],
@@ -182,7 +223,12 @@ function model(i,state=last){
 }
 function closeSheet(){overlay.hidden=true;overlay.innerHTML='';home.inert=room.inert=false}
 function sheet(body){home.inert=room.inert=true;overlay.innerHTML='<article><button aria-label="Close" data-a=close class=handle></button><div class=stack>'+body+'</div></article>';overlay.hidden=false;icons()}
-function actions(){return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
+function actions(){
+ if(cam)return `<button data-a="Buy"><span class=round>${icon('shopping-bag')}</span>Buy</button>
+ <button class="${saved.includes(current)?'liked':''}" data-a="Save"><span class=round>${saved.includes(current)?'<i data-lucide=heart></i>':icon('heart')}</span>${saved.includes(current)?'Liked':'Like'}</button>
+ ${recordControl()}
+ ${btn('Share','share','Share','round camera-share')}`
+ return ['Buy','Save','Share'].map((s,i)=>`<button data-a="${s}" class="${i===1&&saved.includes(current)?'liked':''}"><span class=round>${i===1&&saved.includes(current)?'<i data-lucide=heart></i>':icon(['shopping-bag','heart','share'][i])}</span>${i===1&&saved.includes(current)?'Saved':s}</button>`).join('')}
 // Both product entry points resolve to the same clip and clock.
 const availableLooks=new Set(motionLooks.map(o=>o.src))
 
@@ -240,8 +286,37 @@ else if(rect?.shared)dressEntry(room.querySelector(".stage .model"),i)
 else if(reuse)room.querySelector('.stage .model').replaceWith(reuse)
 else attachClip(room.querySelector('.stage .model'),i)
 }
-async function cameraView(){stop();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
-async function live(){if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
+// The selfie prototype simulates the recording state without capturing user media.
+let recordingSince=null,recordTimer
+function elapsed(){
+ const total=Math.floor((performance.now()-recordingSince)/1000)
+ return [Math.floor(total/60),total%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function recordControl(){
+ if(recordingSince===null)return `<button data-a="record" class="record"><span class=round>${icon('video')}</span>Record</button>`
+ return `<button data-a="record" aria-label="Stop recording" class="record recording">
+ <span class="record-avatar"><span class="record-face" style="background-image:url(${avatar()})"></span><span class="stop-mark"></span></span>
+ <span class="record-time" role="timer">${elapsed()}</span></button>`
+}
+function endRecording(){
+ clearInterval(recordTimer)
+ recordingSince=null
+}
+function toggleRecording(){
+ if(!cam)return
+ if(recordingSince!==null)endRecording()
+ else{
+  recordingSince=performance.now()
+  recordTimer=setInterval(()=>{
+   const time=room.querySelector('.record-time')
+   if(time&&time.textContent!==elapsed())time.textContent=elapsed()
+  },250)
+ }
+ room.querySelector('.record').outerHTML=recordControl()
+ icons()
+}
+function cameraView(){stop();room.querySelector('.photo')?.remove();room.insertAdjacentHTML('afterbegin','<img class=photo src="'+pic('b496c')+'">');$('.stage').hidden=true;$('.zoom').hidden=true;$('.bar').innerHTML=btn('back','chevron-left','Back')+btn('camera','shirt','Fitting room');$('.bar').insertAdjacentHTML('beforeend',btn('add','plus','Add clothing'));icons();$('.photo').style.pointerEvents='auto';$('.photo').onclick=live}
+async function live(){if(recordingSince!==null)return;if(stream){stop();$('.photo').outerHTML='<img class=photo src="'+pic('b496c')+'">';return}let t=run;try{let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});if(run!==t||!cam||room.hidden||recordingSince!==null){s.getTracks().forEach(t=>t.stop());return}stream=s;$('.photo').outerHTML='<video class=photo muted autoplay playsinline style="transform:scaleX(-1)"></video>';$('.photo').srcObject=s}catch{toast('Camera unavailable · Preview mode')}}
 function save(i){if(saved.includes(i))delete snapshots[i];else snapshots[i]=outfit(i);localStorage.tbPairs=JSON.stringify(snapshots);saved=saved.includes(i)?saved.filter(x=>x!==i):[i,...saved];localStorage.tbSaved=JSON.stringify(saved);toast(saved.includes(i)?'Saved to profile':'Removed from saved');if(!room.hidden){$('.actions').innerHTML=actions();icons();pulse($('[data-a=Save] .round'))}
 else if(page==='Profile'||filter==='Saved')render($('.scroll').scrollTop)
 }
@@ -457,7 +532,7 @@ function changePage(next){
 }
 document.onclick=async e=>{if(e.target===overlay)return dismiss();let b=e.target.closest('[data-a]');if(!b)return;finishEntry?.();let [a,v]=b.dataset.a.split(':'),i=+v,d=products[current];switch(a){
 case 'page':case 'all':case 'guest':closeSheet();changePage(v||'Closet');break
-case 'filter':filter=v;$('.scroll').scrollTop=0;home.querySelectorAll('.tabs button').forEach(t=>t.classList.toggle('active',t===b));b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
+case 'filter':filter=v;$('.scroll').scrollTop=0;home.querySelectorAll('.categories [data-a^="filter:"]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b))});b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});$('.grid').innerHTML=cards(list());icons();break
 case 'room':toggleRoom(i,b);break
 case 'mode':{
  if(v===roomMode)break
@@ -481,8 +556,9 @@ case 'still':openLook(current);break
 case 'resume':cam=false;if(bag.length)openLook(bag[0]);else enterMotion();break
 case 'finish':case 'back':leave();break
 case 'close':dismiss();break
-case 'camera':cam=!cam;if(!cam)stop();openLook(current);break
+case 'camera':if(!home.hidden){roomMode='try-on';current=bag[0]??current;}cam=!cam;if(!cam)stop();openLook(current);break
 case 'live':await live();break
+case 'record':toggleRecording();break
 case 'Save':save(current);if(cam){localStorage.tbCamera=JSON.stringify([...new Set([...JSON.parse(localStorage.tbCamera||'[]'),current])])}break
 case 'zoom':zoom=i;room.querySelector('.stage .model').className='model '+['','upper','lower'][i];document.querySelectorAll('.zoom button').forEach((n,j)=>n.classList.toggle('on',i===j));break
 case 'pick':picker(v);break
@@ -681,7 +757,11 @@ function dismiss(){
 }
 main.addEventListener('pointerup',release)
 main.addEventListener('pointercancel',release)
-window.addEventListener('pagehide',stop)
+window.addEventListener('pagehide',()=>{
+ stop()
+ if(cam&&!room.hidden)cameraView()
+ if(room.querySelector('.recording')){room.querySelector('.recording').outerHTML=recordControl();icons()}
+})
 document.onkeydown=e=>{if(e.key==='Escape'){if(!overlay.hidden)closeSheet();else if(!room.hidden)leave()}}
 if(location.hash==='#bottoms')filter='Bottoms'
 if(location.hash==='#suits')filter='Suits'
